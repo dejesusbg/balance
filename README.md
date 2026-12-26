@@ -85,5 +85,3 @@ It replaces what you have, so do it before you start.
 ## Want to help?
 
 You can [see how it works inside and run it yourself](docs/details.md), or [open an issue](https://github.com/dejesusbg/balance/issues) if something breaks.
-
-[MIT license](LICENSE)
