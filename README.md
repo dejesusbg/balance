@@ -86,4 +86,4 @@ It replaces what you have, so do it before you start.
 
 You can [see how it works inside and run it yourself](docs/details.md), or [open an issue](https://github.com/dejesusbg/balance/issues) if something breaks.
 
-[Design notes](docs/design.md)
+[MIT license](LICENSE)

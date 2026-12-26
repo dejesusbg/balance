@@ -6,7 +6,7 @@
 - **Dexie** over IndexedDB, with schema versions and migrations (backups from older versions migrate too).
 - **Workbox** service worker generated after the build, so every screen works offline.
 - **Vitest** for the logic. Balances are never stored: they're derived from movements, and the tests check that every balance always equals the sum of its movements.
-- Visual design adapted from a design system made in Claude Design ([notes](design.md)), with dark mode and colors checked for color blindness.
+- Visual design adapted from a design system made in Claude Design, with dark mode and colors checked for color blindness.
 
 ```
 src/domain/   pure, tested logic: ledger, debts (FIFO), reports, tithing, health rules
