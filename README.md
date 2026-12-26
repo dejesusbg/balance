@@ -1,85 +1,89 @@
-# Balance
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/wordmark-dark.svg">
+    <img src="design/wordmark.svg" width="394" alt="balance">
+  </picture>
+</h1>
 
-Log every peso the moment it moves, and finally see where your money goes.
+<p align="center"><b>Log every peso the moment it moves.</b><br>And finally see where your money goes.</p>
 
-My income comes and goes, my money is split between Nu, Nequi and cash, and some of it is lent to family. A list of balances told me *where* the money was, never where it came from, where it went, or why. Balance fixes that: every movement gets a reason, every balance is calculated from those movements, and it all fits in a few taps.
+<p align="center">
+  <img src="design/demo.png" width="640" alt="Three screens of Balance with sample data: the money you have, spending by reason, and a check of how you’re doing.">
+</p>
 
-It's in Spanish and made for COP, because that's how I use it.
 
-**→ [dejesusbg-balance.netlify.app](https://dejesusbg-balance.netlify.app/)**
+Balance keeps track of your money on your phone. Every movement gets a reason, and it all fits in a few taps. It's in Spanish and made
+for Colombian pesos.
 
-## Open it
+**[Open Balance](https://dejesusbg-balance.netlify.app/)**. No account, no sign-up.
 
-No account, no sign-up. Open the link and start logging.
+## What you can log
 
-**Install it on Android (recommended)**
+- "I got paid."
+- "I spent 8.000 on lunch, in cash."
+- "I lent my brother 50.000."
+- "Mom bought me lunch, so that's part of what she owed me."
+- "I moved money from Nu to Nequi."
+- "Forget what he owes me."
 
-1. Open [dejesusbg-balance.netlify.app](https://dejesusbg-balance.netlify.app/) in **Chrome**.
-2. Tap **⋮ → Instalar app** (or *Agregar a pantalla principal*).
-3. Open it from the new icon. It runs full screen and **works offline**.
+## What it tells you
 
-**On iPhone:** open it in Safari, tap **Share → Agregar a inicio**.
+- How much you have, in each account.
+- Who owes you, who you owe, and why.
+- Where your money goes, by reason and month by month.
+- If you're doing well, in plain words: how fast you're spending, how long your money lasts, and old loans nobody has paid.
+- How much tithe (*diezmo*) you have pending, if you turn it on for an income.
 
-Updates arrive on their own: the app downloads the new version in the background and uses it the next time you open it.
+## Why
 
-**Just want to look around?** Go to **Ajustes → Datos de prueba → Cargar datos de ejemplo** for six months of fake movements, and **Borrar todo** when you're done.
+> **Not where the money is. Where it went.**
+>
+> My income comes and goes, my money is split between Nu, Nequi and cash, and some of it is lent to family. A list of balances told
+> me *where* the money was, never where it came from, where it went, or why.
+>
+> So every movement gets a reason, and every balance is calculated from those movements.
 
-## How it works
+## Get Balance
 
-Tap **+** and answer two things: who benefits, and how much.
+**On Android:**
 
-| | You'd pick |
-|---|---|
-| **＋ Recibo** (you benefit) | Ingreso, Me prestaron, Me pagaron, Me perdonaron |
-| **− Doy** (someone else does) | Gasto, Presté, Pagué, Perdoné |
-| **⇄ Muevo** (your total doesn't change) | Transferencia, Ajuste |
+1. Open [dejesusbg-balance.netlify.app](https://dejesusbg-balance.netlify.app/) in Chrome.
+2. Tap **⋮**, then **Instalar app** (or *Agregar a pantalla principal*).
+3. Open it from the new icon. It works without internet.
 
-Then the details: account, person, reason, note. A regular expense is **+ → amount → reason → Guardar**.
+**On iPhone:** open it in Safari, and tap **Share → Agregar a inicio**.
 
-From there:
+## How to use it
 
-- **Inicio** shows the money you have, per account, what people owe you and what you owe.
-- **Movimientos** lets you search notes and filter by side, account, person, reason and dates.
-- **Personas** keeps a running balance with each person, why you lent each amount, and how much is still pending. Debts can be paid with money, in kind (*mom bought me lunch*), or forgiven.
-- **Reportes** splits money in and out by reason for any period, plus a month-by-month chart.
-- **Salud financiera** says in plain words if you're doing well: spending pace, how long your money lasts, savings rate, old unpaid loans.
-- **Diezmo**: tick *Añadir al diezmo* on an income and 10% of it adds up as pending until you log it.
+1. **Tap +.**
+2. **Say who benefits.** **Recibo** if it's you, **Doy** if it's someone else, **Muevo** if your total doesn't change.
+3. **Type how much,** pick a reason, and tap **Guardar**.
 
-## Your data
+To look around first, go to **Ajustes → Datos de prueba → Cargar datos de ejemplo**. It fills the app with six months of made-up movements.
+It replaces what you have, so do it before you start.
 
-Everything lives **only on your phone**, in the browser's storage. There's no server and nothing leaves the device.
+## Is it safe?
 
-That also means that if you lose the phone or clear the browser's data, it's gone. So:
+- Everything stays on your phone. There's no server, and nothing leaves the device.
+- That also means that if you lose the phone or clear the browser's data, it's gone.
+- So save a copy: **Ajustes → Copia de seguridad → Guardar copia**. Send it to Drive, WhatsApp or wherever you like.
+- It reminds you every 7 days.
+- It never connects to your bank. It only knows what you tell it.
 
-- **Ajustes → Copia de seguridad → Guardar copia** creates a `.json` with everything. On Android it opens the share menu, so send it to Drive, WhatsApp or wherever.
-- **Restaurar desde una copia** brings it back on any phone.
-- Home reminds you every 7 days.
+## Questions
 
-## Run it yourself
+**Is it free?** Yes.
 
-```bash
-npm install
-npm run dev     # http://localhost:3000
-npm test        # 117 tests for the money logic
-npm run build   # static site in out/, with the offline service worker
-```
+**How do I move to a new phone?** Save a copy on the old one, and use **Restaurar desde una copia** on the new one.
 
-It's a static export, so any static host works. Netlify reads `netlify.toml` and needs no setup.
+**How do I get updates?** They arrive on their own. You see the new version the next time you open the app.
 
-<details>
-<summary>Under the hood</summary>
+**Can I use another currency?** You can change the symbol in **Ajustes**. The amounts stay as whole numbers.
 
-- **Next.js 16** with `output: "export"`, so it's plain HTML/JS and needs no server.
-- **Dexie** over IndexedDB, with schema versions and migrations (backups from older versions migrate too).
-- **Workbox** service worker generated after the build, so every screen works offline.
-- **Vitest** for the logic. Balances are never stored: they're derived from movements, and the tests check that every balance always equals the sum of its movements.
-- Visual design adapted from a design system made in Claude Design ([notes](./docs/design.md)), with dark mode and colors checked for color blindness.
+**How do I delete everything?** **Ajustes → Borrar todo**.
 
-```
-src/domain/   pure, tested logic: ledger, debts (FIFO), reports, tithing, health rules
-src/db/       schema, migrations, backups, sample data
-src/app/      screens
-src/i18n/     every UI string, in one file
-```
+## Want to help?
 
-</details>
+You can [see how it works inside and run it yourself](docs/details.md), or [open an issue](https://github.com/dejesusbg/balance/issues) if something breaks.
+
+[Design notes](docs/design.md)
