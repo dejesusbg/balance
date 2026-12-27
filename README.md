@@ -15,7 +15,7 @@
 Balance keeps track of your money on your phone. Every movement gets a reason, and it all fits in a few taps. It's in Spanish and made
 for Colombian pesos.
 
-**[Open Balance](https://dejesusbg-balance.netlify.app/)**. No account, no sign-up.
+**[Open Balance](https://usebalance.netlify.app/)**. No account, no sign-up.
 
 ## What you can log
 
@@ -47,7 +47,7 @@ for Colombian pesos.
 
 **On Android:**
 
-1. Open [dejesusbg-balance.netlify.app](https://dejesusbg-balance.netlify.app/) in Chrome.
+1. Open [usebalance.netlify.app](https://usebalance.netlify.app/) in Chrome.
 2. Tap **⋮**, then **Instalar app** (or *Agregar a pantalla principal*).
 3. Open it from the new icon. It works without internet.
 
