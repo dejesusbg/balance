@@ -20,7 +20,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AccountFormSheet } from "@/components/AccountForm";
 import { useAppData } from "@/components/AppData";
@@ -54,7 +53,6 @@ function HeroCard({ href, icon: Icon, text, lead }: { href: string; icon: Lucide
 
 export default function Home() {
   const data = useAppData();
-  const router = useRouter();
   const { openNew, openEdit } = useQuickAdd();
   const [now] = useState(() => Date.now());
   const [addingAccount, setAddingAccount] = useState(false);
@@ -84,8 +82,6 @@ export default function Home() {
             <UserRound size={24} aria-hidden />
           </Link>
           {hideButton}
-          <IconButton icon={ChartPie} label={t.nav.reports} onClick={() => router.push("/reportes")} />
-          <IconButton icon={UsersRound} label={t.settings.people} onClick={() => router.push("/personas")} />
         </div>
 
         {/* Desktop: the total lives here instead of under the hero. */}
