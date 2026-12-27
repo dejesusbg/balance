@@ -28,7 +28,7 @@ export function Segmented<T extends string>({
           className={styles.segment}
           onClick={() => onChange(v)}
         >
-          {Icon && <Icon size={18} strokeWidth={2} aria-hidden />}
+          {Icon && <Icon size={18} aria-hidden />}
           {l}
         </button>
       ))}

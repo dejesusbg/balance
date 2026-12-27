@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { completeMonths, healthMetrics, monthProgress, openLoans, spendSplit, stats } from "./health";
 import { THRESHOLDS, verdicts } from "./healthRules";
-import type { Account, Movement, MovementType, Person, Reason } from "./types";
+import type { Account, Movement, MovementType, Person } from "./types";
 
 const at = (y: number, mo: number, d: number, h = 12) => new Date(y, mo - 1, d, h).getTime();
 const NOW = at(2026, 10, 15, 12); // Oct 15: 15 days elapsed of 31
@@ -18,17 +18,6 @@ const mv = (type: MovementType, amount: number, date: number, extra: Partial<Mov
   accountId: "nu",
   ...extra,
 });
-const reason = (id: string, extra: Partial<Reason> = {}): Reason => ({
-  id,
-  name: id,
-  group: "expense",
-  order: 0,
-  archived: false,
-  essential: false,
-  createdAt: 0,
-  ...extra,
-});
-const reasons = [reason("food", { essential: true }), reason("fun"), reason("tithe", { role: "tithing" })];
 const nu: Account = { id: "nu", name: "Nu", openingBalance: 0, archived: false, order: 0, createdAt: 0 };
 const bro: Person = { id: "bro", name: "Hermano", openingBalance: 0, archived: false, order: 0, createdAt: 0 };
 
@@ -64,14 +53,14 @@ describe("monthProgress", () => {
 });
 
 describe("spendSplit", () => {
-  it("buckets expenses by the essential flag, tithing apart", () => {
+  it("splits expenses by 'Fue importante', tithing apart", () => {
     const ms = [
-      mv("expense", 10, at(2026, 10, 1), { reasonId: "food" }),
-      mv("expense", 20, at(2026, 10, 1), { reasonId: "fun" }),
-      mv("expense", 5, at(2026, 10, 1), { reasonId: "tithe" }),
+      mv("expense", 10, at(2026, 10, 1), { essential: true }),
+      mv("expense", 20, at(2026, 10, 1)),
+      mv("expense", 5, at(2026, 10, 1), { purpose: "tithing" }),
       mv("expense", 7, at(2026, 10, 1)),
     ];
-    expect(spendSplit(ms, reasons, 0, NOW)).toEqual({ essential: 10, discretionary: 27, tithing: 5 });
+    expect(spendSplit(ms, 0, NOW)).toEqual({ essential: 10, discretionary: 27, tithing: 5 });
   });
 });
 
@@ -92,21 +81,21 @@ describe("verdicts", () => {
   // Three complete months spending 300k, earning 1M.
   const history = [7, 8, 9].flatMap((mo) => [
     mv("income", 1_000_000, at(2026, mo, 2)),
-    mv("expense", 200_000, at(2026, mo, 5), { reasonId: "food" }),
-    mv("expense", 100_000, at(2026, mo, 6), { reasonId: "fun" }),
+    mv("expense", 200_000, at(2026, mo, 5), { essential: true }),
+    mv("expense", 100_000, at(2026, mo, 6)),
   ]);
   const metrics = (extra: Movement[], people: Person[] = []) =>
-    healthMetrics({ accounts: [nu], people, reasons, movements: [...history, ...extra], now: NOW });
+    healthMetrics({ accounts: [nu], people, movements: [...history, ...extra], now: NOW });
   const find = (vs: ReturnType<typeof verdicts>, id: string) => vs.find((v) => v.id === id);
 
   it("flags spending well above the 3-month average", () => {
     // 15 of 31 days, 250k spent -> ~517k projected vs 300k avg (+72%).
-    const v = find(verdicts(metrics([mv("expense", 250_000, at(2026, 10, 10), { reasonId: "fun" })])), "spendPace");
+    const v = find(verdicts(metrics([mv("expense", 250_000, at(2026, 10, 10))])), "spendPace");
     expect(v).toMatchObject({ level: "bad", pct: 72 });
   });
 
   it("is happy with a normal pace and a long runway", () => {
-    const vs = verdicts(metrics([mv("expense", 140_000, at(2026, 10, 10), { reasonId: "food" })]));
+    const vs = verdicts(metrics([mv("expense", 140_000, at(2026, 10, 10), { essential: true })]));
     expect(find(vs, "spendPace")?.level).toBe("good");
     expect(find(vs, "runway")).toMatchObject({ level: "good" }); // 2.1M / 300k = 7 months
     expect(find(vs, "incomeStable")?.level).toBe("good");
@@ -116,7 +105,7 @@ describe("verdicts", () => {
     const vs = verdicts(
       metrics(
         [
-          mv("expense", 10_000, at(2026, 10, 3), { reasonId: "food" }),
+          mv("expense", 10_000, at(2026, 10, 3), { essential: true }),
           mv("lend", 900_000, at(2026, 6, 15), { personId: "bro" }),
           mv("income", 500_000, at(2026, 9, 20), { tithe: true }),
         ],
@@ -133,7 +122,7 @@ describe("verdicts", () => {
   });
 
   it("says nothing it can't back with data", () => {
-    const empty = healthMetrics({ accounts: [nu], people: [], reasons, movements: [], now: NOW });
+    const empty = healthMetrics({ accounts: [nu], people: [], movements: [], now: NOW });
     expect(verdicts(empty)).toEqual([]);
     expect(THRESHOLDS.runway.warn).toBeGreaterThan(THRESHOLDS.runway.bad);
   });

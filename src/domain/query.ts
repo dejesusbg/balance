@@ -1,9 +1,16 @@
-// Pure helpers for listing, filtering and ranking movements.
+// Pure helpers for listing and filtering movements.
 
 import { entryOf, type EntryOption, type Side } from "./entry";
 import { movementEffect } from "./ledger";
-import type { ID, Movement, MovementType, Reason } from "./types";
-import { REASON_GROUP_BY_TYPE } from "./types";
+import { isTithe } from "./tithing";
+import type { ID, Movement } from "./types";
+
+/** What an expense counts as: important, not important, or a tithe. */
+export type SpendBucket = "essential" | "discretionary" | "tithing";
+export const SPEND_BUCKETS: SpendBucket[] = ["essential", "discretionary", "tithing"];
+
+export const spendBucket = (m: Movement): SpendBucket =>
+  isTithe(m) ? "tithing" : m.essential ? "essential" : "discretionary";
 
 export interface MovementFilter {
   /** Who benefits: ＋ Recibo / − Doy / ⇄ Muevo. */
@@ -12,21 +19,24 @@ export interface MovementFilter {
   options?: EntryOption[];
   accountId?: ID;
   personId?: ID;
-  reasonId?: ID;
+  /** Expenses of one kind. */
+  spend?: SpendBucket;
   /** Inclusive, epoch ms. */
   from?: number;
   /** Inclusive, epoch ms. */
   to?: number;
-  /** Case- and accent-insensitive search in notes. */
+  /** Case- and accent-insensitive search. */
   text?: string;
 }
 
 export const normalize = (s: string) =>
   s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
+/** `textOf` is what a text search looks at: by default, only the motivo. */
 export function filterMovements(
   movements: Movement[],
   f: MovementFilter,
+  textOf: (m: Movement) => string = (m) => m.note,
 ): Movement[] {
   const text = f.text ? normalize(f.text) : "";
   return movements.filter((m) => {
@@ -38,47 +48,12 @@ export function filterMovements(
     if (f.accountId && m.accountId !== f.accountId && m.toAccountId !== f.accountId)
       return false;
     if (f.personId && m.personId !== f.personId) return false;
-    if (f.reasonId && m.reasonId !== f.reasonId) return false;
+    if (f.spend && (m.type !== "expense" || spendBucket(m) !== f.spend)) return false;
     if (f.from !== undefined && m.date < f.from) return false;
     if (f.to !== undefined && m.date > f.to) return false;
-    if (text && !normalize(m.note).includes(text)) return false;
+    if (text && !normalize(textOf(m)).includes(text)) return false;
     return true;
   });
-}
-
-/** Local-time day key, e.g. "2026-10-01". */
-export function dayKey(ts: number): string {
-  const d = new Date(ts);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-export interface DayGroup {
-  key: string;
-  date: number;
-  movements: Movement[];
-  /** Net effect on my accounts that day (in minus out). */
-  net: number;
-}
-
-/** Groups by local day, newest day first and newest movement first. */
-export function groupByDay(movements: Movement[]): DayGroup[] {
-  const sorted = [...movements].sort(
-    (a, b) => b.date - a.date || b.createdAt - a.createdAt,
-  );
-  const groups: DayGroup[] = [];
-  for (const m of sorted) {
-    const key = dayKey(m.date);
-    let g = groups.at(-1);
-    if (!g || g.key !== key) {
-      g = { key, date: m.date, movements: [], net: 0 };
-      groups.push(g);
-    }
-    g.movements.push(m);
-    g.net += accountNet(m);
-  }
-  return groups;
 }
 
 /** Net change across all my accounts (transfers cancel out). */
@@ -92,25 +67,4 @@ export function flowOf(m: Movement): "in" | "out" | "neutral" {
   if (net > 0) return "in";
   if (net < 0) return "out";
   return "neutral";
-}
-
-/**
- * Active reasons for a movement type, most-used first (ties keep the
- * user's manual order).
- */
-export function rankReasons(
-  reasons: Reason[],
-  movements: Movement[],
-  type: MovementType,
-): Reason[] {
-  const group = REASON_GROUP_BY_TYPE[type];
-  if (!group) return [];
-  const uses = new Map<ID, number>();
-  for (const m of movements) {
-    if (!m.reasonId) continue;
-    uses.set(m.reasonId, (uses.get(m.reasonId) ?? 0) + 1);
-  }
-  return reasons
-    .filter((r) => r.group === group && !r.archived)
-    .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || a.order - b.order);
 }

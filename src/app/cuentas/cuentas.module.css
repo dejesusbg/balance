@@ -1,90 +1,92 @@
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.title {
+  padding: var(--space-8) var(--screen-gutter) 0;
 }
 
-.row {
+/* ---- List of accounts ---- */
+
+/* Three circles spread over the width on phones, in a row on desktop */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  padding: 0 var(--screen-gutter);
+}
+
+.group {
   display: flex;
-  align-items: center;
-  padding-right: calc(var(--screen-gutter) - var(--space-8));
-  border-bottom: var(--border-card) solid var(--divider);
+  flex-direction: column;
+  gap: var(--space-20);
+  padding: var(--space-40) var(--screen-gutter) 0;
 }
 
-.link {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-16);
-  padding: var(--space-16) var(--space-8) var(--space-16) var(--screen-gutter);
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.link:active {
-  background: var(--surface-sunken);
-}
-
-.icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-avatar);
-  height: var(--size-avatar);
-  border-radius: 50%;
-  background: var(--brand-tint);
-  color: var(--text-brand);
-  flex: none;
-}
-
-.archived .icon {
-  background: var(--fill-neutral);
-  color: var(--text-secondary);
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: var(--fw-medium) 17px/22px var(--font-sans);
-}
-
-.balance {
-  font: var(--fw-semibold) 17px/22px var(--font-sans);
+.tip {
+  padding: var(--space-24) var(--screen-gutter) 0;
 }
 
 .order {
+  flex: none;
   display: flex;
   flex-direction: column;
-}
-
-/* Account detail */
-.header {
-  padding: 0 var(--screen-gutter) var(--space-24);
-  border-bottom: var(--border-card) solid var(--divider);
-}
-
-.label {
+  padding-right: var(--space-8);
   color: var(--text-secondary);
-  font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-sans);
-  margin-top: var(--space-16);
 }
 
-.big {
-  font: var(--fw-bold) var(--fs-display) / var(--lh-display) var(--font-sans);
-  letter-spacing: var(--ls-tight);
+@media (min-width: 900px) {
+  .shortcuts {
+    display: flex;
+    gap: var(--space-8);
+    padding: 0 calc(var(--screen-gutter) - var(--space-12));
+  }
+}
+
+@media (min-width: 1100px) {
+  .tip {
+    padding-top: var(--space-40);
+  }
+}
+
+/* ---- Account detail ---- */
+.balance {
+  padding: 0 var(--screen-gutter);
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-  margin-top: var(--space-20);
+  padding-top: var(--space-32);
 }
 
 .historyHead {
-  padding: var(--section-pad-y) var(--screen-gutter) var(--space-8);
+  padding: var(--space-40) var(--screen-gutter) var(--space-24);
+}
+
+.search {
+  padding: 0 calc(var(--screen-gutter) - var(--space-4)) var(--space-20);
+}
+
+.note {
+  margin: 0;
+  padding: 0 var(--screen-gutter);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-32) var(--screen-gutter) 0;
+}
+
+@media (min-width: 1100px) {
+  /* Balance and two rows of three circles, beside the history */
+  .detail {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .summary {
+    position: sticky;
+    top: var(--space-24);
+  }
+
+  .historyHead {
+    padding-top: var(--space-12);
+  }
 }

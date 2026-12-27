@@ -7,8 +7,9 @@ import { IconButton } from ".";
 import styles from "./Sheet.module.css";
 
 /**
- * Bottom sheet built on <dialog> (focus trap, Esc to close, inert page).
- * Tapping the scrim closes it.
+ * Modal built on <dialog> (focus trap, Esc to close, inert page). On phones
+ * it's a bottom sheet, or the whole screen with `full`; on desktop, a
+ * centered dialog. Tapping the scrim closes it.
  */
 export function Sheet({
   open,
@@ -16,7 +17,7 @@ export function Sheet({
   title,
   children,
   footer,
-  tall,
+  full,
   bare,
 }: {
   open: boolean;
@@ -24,7 +25,8 @@ export function Sheet({
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
-  tall?: boolean;
+  /** Whole screen on phones, fixed height on desktop (multi-step flows). */
+  full?: boolean;
   /** Children manage their own scrolling, padding and header. */
   bare?: boolean;
 }) {
@@ -40,7 +42,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className={`${styles.sheet} ${tall ? styles.tall : ""}`}
+      className={`${styles.sheet} ${full ? styles.full : ""}`}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -52,11 +54,10 @@ export function Sheet({
     >
       {open && (
         <div className={styles.inner}>
-          <div className={styles.handle} aria-hidden />
           {!bare && (
             <header className={styles.header}>
-              <h2 className={styles.title}>{title}</h2>
-              <IconButton icon={X} label={t.quickAdd.close} onClick={onClose} size={40} />
+              <h2 className="section-title">{title}</h2>
+              <IconButton icon={X} iconSize={28} label={t.common.close} onClick={onClose} />
             </header>
           )}
           <div className={bare ? styles.bodyBare : styles.body}>{children}</div>

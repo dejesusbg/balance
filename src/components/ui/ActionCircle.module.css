@@ -1,9 +1,9 @@
 .row {
   display: flex;
-  gap: var(--space-4);
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 0 calc(var(--screen-gutter) - var(--space-8));
+  /* Circles sit 4px inside the gutter: (82 - 72) / 2 = 5 */
+  padding: 0 calc(var(--screen-gutter) - 1px);
 }
 
 .row::-webkit-scrollbar {
@@ -15,17 +15,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-8);
-  width: 84px;
+  gap: 14px;
+  width: 82px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--text-primary);
-  font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
   text-align: center;
+  text-decoration: none;
 }
 
 .circle {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,10 +42,43 @@
   color: var(--text-brand);
 }
 
+.badge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+}
+
 .action:active .circle {
   background: var(--fill-neutral-pressed);
 }
 
+@media (hover: hover) {
+  .action:hover .circle {
+    background: var(--fill-neutral-pressed);
+  }
+}
+
 .label {
+  font: var(--fw-label) 15px/18px var(--font-sans);
+  letter-spacing: var(--ls-label);
   text-wrap: balance;
+}
+
+@media (min-width: 900px) {
+  .row {
+    flex-wrap: wrap;
+    row-gap: var(--space-24);
+    /* Circles line up with the title: (96 - 72) / 2 = 12 */
+    padding-inline: calc(var(--screen-gutter) - 12px);
+  }
+
+  .label {
+    padding-inline: 6px;
+  }
+
+  .action {
+    width: 96px;
+  }
 }

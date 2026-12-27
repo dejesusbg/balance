@@ -1,30 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { titheOf, tithingHistory, tithingRules, tithingSummary } from "./tithing";
-import type { Movement, MovementType, Reason } from "./types";
-
-const reason = (id: string, group: Reason["group"], extra: Partial<Reason> = {}): Reason => ({
-  id,
-  name: id,
-  group,
-  order: 0,
-  archived: false,
-  essential: false,
-  createdAt: 0,
-  ...extra,
-});
-
-const rules = tithingRules([
-  reason("work", "income"),
-  reason("tithe", "expense", { role: "tithing" }),
-  reason("food", "expense"),
-]);
+import { titheOf, tithingHistory, tithingSummary } from "./tithing";
+import type { Movement, MovementType } from "./types";
 
 let seq = 0;
-const mv = (type: MovementType, amount: number, reasonId: string, extra: Partial<Movement> = {}): Movement => ({
+const mv = (type: MovementType, amount: number, extra: Partial<Movement> = {}): Movement => ({
   id: `m${++seq}`,
   type,
   amount,
-  reasonId,
   date: seq,
   note: "",
   createdAt: seq,
@@ -32,7 +14,7 @@ const mv = (type: MovementType, amount: number, reasonId: string, extra: Partial
   accountId: "nu",
   ...extra,
 });
-const income = (amount: number, tithe = true) => mv("income", amount, "work", { tithe });
+const income = (amount: number, tithe = true) => mv("income", amount, { tithe });
 
 describe("tithing", () => {
   it("is a fixed 10%, rounded per income", () => {
@@ -45,19 +27,20 @@ describe("tithing", () => {
       income(1_000_000),
       income(200_000, false), // not marked
       income(345_000),
-      mv("expense", 80_000, "tithe"),
-      mv("expense", 50_000, "food"),
-      mv("transfer", 999_999, "work", { toAccountId: "cash", tithe: true }),
+      mv("expense", 80_000, { purpose: "tithing" }),
+      mv("expense", 50_000, { essential: true }),
+      mv("expense", 2_000, { purpose: "fee" }),
+      mv("transfer", 999_999, { toAccountId: "cash", tithe: true }),
     ];
-    expect(tithingSummary(ms, rules)).toEqual({ due: 134_500, paid: 80_000, pending: 54_500 });
+    expect(tithingSummary(ms)).toEqual({ due: 134_500, paid: 80_000, pending: 54_500 });
   });
 
   it("can be given in advance (negative pending)", () => {
-    expect(tithingSummary([mv("expense", 30_000, "tithe")], rules).pending).toBe(-30_000);
+    expect(tithingSummary([mv("expense", 30_000, { purpose: "tithing" })]).pending).toBe(-30_000);
   });
 
   it("keeps a newest-first history with running pending", () => {
-    const h = tithingHistory([income(500_000), mv("expense", 50_000, "tithe"), income(100_000, false)], rules);
+    const h = tithingHistory([income(500_000), mv("expense", 50_000, { purpose: "tithing" }), income(100_000, false)]);
     expect(h.map((e) => [e.delta, e.pending])).toEqual([
       [-50_000, 0],
       [50_000, 50_000],

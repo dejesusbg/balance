@@ -2,6 +2,10 @@
  * Design tokens, adapted from the "Nu Design System" project in Claude Design
  * (claude.ai/design/p/4dce6a1b-…). Names follow that system.
  *
+ * Sizes and colors were measured on the Nu Android app (1080px captures at
+ * 2.75x): 24px gutter, 48px avatars, 72px action circles, 56px tiles, 16px
+ * radius, 1px row dividers and 2px section dividers. Light only, on purpose.
+ *
  * Adaptations for a money tracker (not in the source system):
  * - Semantic in/out/warning colors for amounts, darkened from the system's
  *   feedback colors so text passes WCAG AA.
@@ -20,10 +24,10 @@
 
   /* Neutrals */
   --gray-900: #191919;
-  --gray-700: #5c5c5c;
+  --gray-700: #5b5b5b;
   --gray-500: #787878;
   --gray-400: #9e9e9e;
-  --gray-300: #d9d9d9;
+  --gray-300: #b8b8b8;
   --gray-200: #e6e6e6;
   --gray-100: #efefef;
 
@@ -33,9 +37,11 @@
   --brand-soft: var(--purple-500);
   --brand-tint: var(--purple-100);
 
-  --text-primary: #000000;
+  --text-primary: #0a0a0a;
   --text-secondary: var(--gray-700);
-  --text-tertiary: #8a8a8a;
+  --text-tertiary: #757575;
+  /* Placeholders and disabled labels only, never information */
+  --text-placeholder: #a1a1a1;
   --text-brand: var(--purple-600);
   --text-on-brand: #ffffff;
 
@@ -45,22 +51,27 @@
   --surface-sheet: #ffffff;
   --surface-hero: var(--purple-600);
   --surface-hero-card: var(--purple-500);
+  /* Lavender header band ("Cajitas"), promo tile and its icon disc */
+  --surface-band: #f3ecff;
+  --surface-lavender: #dddefe;
+  --surface-lavender-soft: #eeedfe;
+  /* Selected choice card / chip */
+  --surface-choice: #f9f5ff;
 
   --fill-neutral: var(--gray-100);
   --fill-neutral-pressed: var(--gray-200);
   --border-subtle: var(--gray-100);
   --divider: var(--gray-100);
   --overlay-scrim: rgb(0 0 0 / 0.48);
-  /* Snackbar: dark on light pages, lifted grey on dark pages */
   --surface-toast: var(--gray-900);
   --focus-ring: var(--purple-500);
 
   /* Money tracker extensions (AA contrast on page and sunken surfaces) */
-  --money-in: #0a7a43;
-  --money-out: #000000;
+  --money-in: #0a7938;
+  --money-out: #0a0a0a;
   --money-neutral: var(--gray-700);
-  --status-good: #0a7a43;
-  --status-good-tint: #e3f5ea;
+  --status-good: #0a7938;
+  --status-good-tint: #dcf5e4;
   --status-warn: #a35c00;
   --status-warn-tint: #fdf0dc;
   --status-bad: #c8102e;
@@ -73,14 +84,16 @@
   --feedback-info: #5dc8ff;
 
   /* Typography */
-  --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+  --font-sans: var(--font-dot), var(--font-hanken), "Hanken Grotesk", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
   --fw-regular: 400;
   --fw-medium: 500;
+  /* Row, tile and action labels: between medium and semibold, like Nu Sans */
+  --fw-label: 550;
   --fw-semibold: 600;
   --fw-bold: 700;
   --fs-display: 36px;
-  --lh-display: 40px;
+  --lh-display: 44px;
   --fs-title-1: 28px;
   --lh-title-1: 34px;
   --fs-title-2: 24px;
@@ -91,11 +104,12 @@
   --lh-body-lg: 24px;
   --fs-body: 16px;
   --lh-body: 22px;
-  --fs-body-sm: 14px;
+  --fs-body-sm: 15px;
   --lh-body-sm: 20px;
-  --fs-caption: 12px;
+  --fs-caption: 13px;
   --lh-caption: 16px;
-  --ls-tight: -0.01em;
+  --ls-tight: -0.02em;
+  --ls-label: -0.015em;
 
   /* Spacing */
   --space-2: 2px;
@@ -116,7 +130,8 @@
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 16px;
-  --radius-lg: 20px;
+  --radius-lg: 16px;
+  --radius-dialog: 24px;
   --radius-pill: 999px;
   --border-card: 2px;
 
@@ -128,11 +143,12 @@
   --btn-h-lg: 48px;
   --btn-h-md: 40px;
   --btn-h-sm: 32px;
-  --nav-height: 64px;
+  --topbar-height: 60px;
+  --sidebar-width: 264px;
 
-  /* Elevation: flat UI; only sheets and the floating add button lift */
+  /* Elevation: flat UI; only sheets and dialogs lift */
   --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.08);
-  --shadow-fab: 0 6px 20px rgb(130 10 209 / 0.32);
+  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.16);
 
   /* Motion */
   --dur-fast: 120ms;
@@ -151,79 +167,10 @@
   }
 }
 
-/* Dark theme from the design system (NuIS dark mode): #111 surface, white
-   ink, #B3B3B3 secondary, #2A2A2A fills/dividers, brand purple buttons and
-   lavender (#C6A7F7) accent text. Applied from the OS unless forced light. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --brand: var(--purple-600);
-    --brand-strong: var(--purple-500);
-    --brand-soft: var(--purple-700);
-    --brand-tint: #2a1640;
-    --text-primary: #ffffff;
-    --text-secondary: #b3b3b3;
-    --text-tertiary: #8c8c8c;
-    --text-brand: var(--purple-300);
-    --surface-page: #111111;
-    --surface-sunken: #1c1c1c;
-    --surface-card: #1c1c1c;
-    --surface-sheet: #1c1c1c;
-    --surface-hero: var(--purple-600);
-    --surface-hero-card: var(--purple-500);
-    --fill-neutral: #2a2a2a;
-    --fill-neutral-pressed: #333333;
-    --border-subtle: #2a2a2a;
-    --divider: #2a2a2a;
-    --overlay-scrim: rgb(0 0 0 / 0.64);
-    --surface-toast: #3a3a3a;
-    --focus-ring: var(--purple-300);
-    --money-in: #4fd18b;
-    --money-out: #ffffff;
-    --money-neutral: #b3b3b3;
-    --status-good: #4fd18b;
-    --status-good-tint: #13261a;
-    --status-warn: #f2b45a;
-    --status-warn-tint: #2e2312;
-    --status-bad: #ff7a8a;
-    --status-bad-tint: #2e1518;
-    --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.5);
-    --shadow-fab: 0 6px 20px rgb(0 0 0 / 0.5);
-    color-scheme: dark;
+/* Desktop: sidebar + wide content (see AppShell). 900px is the only layout
+   breakpoint, plus 1100px for two columns (.cols). */
+@media (min-width: 900px) {
+  :root {
+    --screen-gutter: 40px;
   }
-}
-
-:root[data-theme="dark"] {
-  --brand: var(--purple-600);
-  --brand-strong: var(--purple-500);
-  --brand-soft: var(--purple-700);
-  --brand-tint: #2a1640;
-  --text-primary: #ffffff;
-  --text-secondary: #b3b3b3;
-  --text-tertiary: #8c8c8c;
-  --text-brand: var(--purple-300);
-  --surface-page: #111111;
-  --surface-sunken: #1c1c1c;
-  --surface-card: #1c1c1c;
-  --surface-sheet: #1c1c1c;
-  --surface-hero: var(--purple-600);
-  --surface-hero-card: var(--purple-500);
-  --fill-neutral: #2a2a2a;
-  --fill-neutral-pressed: #333333;
-  --border-subtle: #2a2a2a;
-  --divider: #2a2a2a;
-  --overlay-scrim: rgb(0 0 0 / 0.64);
-  --surface-toast: #3a3a3a;
-  --focus-ring: var(--purple-300);
-  --money-in: #4fd18b;
-  --money-out: #ffffff;
-  --money-neutral: #b3b3b3;
-  --status-good: #4fd18b;
-  --status-good-tint: #13261a;
-  --status-warn: #f2b45a;
-  --status-warn-tint: #2e2312;
-  --status-bad: #ff7a8a;
-  --status-bad-tint: #2e1518;
-  --shadow-sheet: 0 -4px 24px rgb(0 0 0 / 0.5);
-  --shadow-fab: 0 6px 20px rgb(0 0 0 / 0.5);
-  color-scheme: dark;
 }

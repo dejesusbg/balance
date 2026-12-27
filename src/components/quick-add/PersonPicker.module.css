@@ -1,0 +1,77 @@
+.people {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Avatars line up with the gutter: (76 - 56) / 2 = 10 */
+  margin: 0 calc(-1 * var(--screen-gutter));
+  padding: var(--space-4) calc(var(--screen-gutter) - 10px);
+}
+
+.people::-webkit-scrollbar {
+  display: none;
+}
+
+.person {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+}
+
+.ring {
+  display: flex;
+  border-radius: 50%;
+  transition: box-shadow var(--dur-fast);
+}
+
+.ring > span {
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--fw-medium) 14px/18px var(--font-sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.person[aria-checked="true"] {
+  color: var(--text-brand);
+}
+
+.person[aria-checked="true"] .ring {
+  box-shadow: 0 0 0 2px var(--surface-sheet), 0 0 0 4px var(--brand);
+}
+
+.person[aria-checked="true"] .ring > span {
+  background: var(--brand-tint);
+  color: var(--text-brand);
+}
+
+@media (hover: hover) {
+  .person[aria-checked="false"]:hover .ring > span {
+    background: var(--fill-neutral-pressed);
+  }
+}
+
+@media (min-width: 900px) {
+  .people {
+    flex-wrap: wrap;
+    row-gap: var(--space-16);
+    overflow: visible;
+    margin: 0 -10px;
+    padding: var(--space-4) 0;
+  }
+}

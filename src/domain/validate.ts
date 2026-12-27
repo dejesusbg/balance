@@ -1,10 +1,5 @@
 import { isValidAmount } from "./money";
-import {
-  REASON_GROUP_BY_TYPE,
-  type Movement,
-  type Reason,
-  type ID,
-} from "./types";
+import type { Movement } from "./types";
 
 export type ValidationError =
   | "amountRequired"
@@ -12,8 +7,6 @@ export type ValidationError =
   | "toAccountRequired"
   | "sameAccount"
   | "personRequired"
-  | "reasonRequired"
-  | "reasonWrongGroup"
   | "directionRequired"
   | "unexpectedAccount";
 
@@ -23,10 +16,7 @@ export type MovementDraft = Omit<
 >;
 
 /** Returns the list of problems with a movement; empty means valid. */
-export function validateMovement(
-  m: MovementDraft,
-  reasons: Map<ID, Reason>,
-): ValidationError[] {
+export function validateMovement(m: MovementDraft): ValidationError[] {
   const errors: ValidationError[] = [];
 
   if (!isValidAmount(m.amount) || m.amount === 0) errors.push("amountRequired");
@@ -50,13 +40,6 @@ export function validateMovement(
 
   if ((m.type === "repayment" || m.type === "settlement") && !m.direction) {
     errors.push("directionRequired");
-  }
-
-  const group = REASON_GROUP_BY_TYPE[m.type];
-  if (group) {
-    const reason = m.reasonId ? reasons.get(m.reasonId) : undefined;
-    if (!reason) errors.push("reasonRequired");
-    else if (reason.group !== group) errors.push("reasonWrongGroup");
   }
 
   return errors;

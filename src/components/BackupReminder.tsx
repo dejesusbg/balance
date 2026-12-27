@@ -7,15 +7,19 @@ import { updateSettings } from "@/db/repo";
 import { t } from "@/i18n";
 import { useAppData } from "./AppData";
 import { useFeedback } from "./Feedback";
-import { Button, IconButton } from "./ui";
+import { IconButton } from "./ui";
 import styles from "./BackupReminder.module.css";
 
 const DAY = 86_400_000;
 /** Remind when the last backup is at least this old. */
 export const BACKUP_REMINDER_DAYS = 7;
 
-/** Home banner: data only lives on this phone, so nudge to save a copy weekly. */
-export function BackupReminder() {
+/**
+ * Card on Inicio's hero: data only lives on this device, so nudge to save a
+ * copy weekly. Tapping it saves; the X hides it until tomorrow. `className`
+ * is the look of the hero cards it sits next to.
+ */
+export function BackupReminder({ className }: { className: string }) {
   const data = useAppData();
   const { toast } = useFeedback();
   const [now] = useState(() => Date.now());
@@ -27,22 +31,23 @@ export function BackupReminder() {
   if (!due || (backupSnoozedUntil && backupSnoozedUntil > now)) return null;
 
   return (
-    <div className={styles.banner} role="status">
-      <CloudUpload size={22} strokeWidth={1.75} aria-hidden />
-      <p>{t.backup.reminderShort(days)}</p>
-      <Button
-        size="sm"
+    <div className={styles.wrap}>
+      <button
+        type="button"
+        className={className}
         onClick={async () => {
           if (await exportBackup()) toast(t.backup.saved);
         }}
       >
-        {t.backup.saveShort}
-      </Button>
+        <CloudUpload size={24} aria-hidden />
+        <span>{t.backup.reminderShort(days)}</span>
+      </button>
       <IconButton
         icon={X}
         label={t.backup.later}
-        size={32}
-        iconSize={18}
+        size={40}
+        iconSize={22}
+        className={styles.later}
         onClick={() => updateSettings({ backupSnoozedUntil: Date.now() + DAY })}
       />
     </div>

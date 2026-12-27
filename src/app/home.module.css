@@ -1,37 +1,46 @@
+/* ---- Hero ---- */
 .hero {
+  padding: calc(var(--space-16) + env(safe-area-inset-top)) 0 var(--space-20);
+  border-bottom: var(--border-card) solid var(--divider);
   background: var(--surface-hero);
   color: var(--text-on-brand);
-  padding: calc(var(--space-8) + env(safe-area-inset-top)) var(--screen-gutter) var(--space-20);
 }
 
-.heroTop {
+.heroBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 calc(-1 * var(--space-12)) var(--space-8) 0;
+  padding: 0 var(--space-16);
 }
 
-.brand {
-  font: var(--fw-semibold) var(--fs-title-3) / var(--lh-title-3) var(--font-sans);
-  letter-spacing: var(--ls-tight);
-}
-
-.heroLabel {
-  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
-  opacity: 0.88;
-}
-
-.heroAmount {
-  font: var(--fw-bold) var(--fs-display) / var(--lh-display) var(--font-sans);
-  letter-spacing: var(--ls-tight);
-  margin-top: var(--space-4);
-}
-
-/* Horizontally scrolling hero cards that bleed off the right edge. */
-.heroCards {
+.profile {
   display: flex;
-  gap: var(--space-8);
-  margin: var(--space-20) calc(-1 * var(--screen-gutter)) 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  margin-right: auto;
+  border-radius: 50%;
+  background: var(--surface-hero-card);
+  color: var(--text-on-brand);
+}
+
+.profile:active {
+  opacity: 0.72;
+}
+
+.hero :focus-visible {
+  outline-color: var(--text-on-brand);
+}
+
+.heroTotal {
+  display: none;
+}
+
+/* Two cards fill the width; with more, the row scrolls off the right edge. */
+.cards {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-24);
   padding: 0 var(--screen-gutter);
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -39,102 +48,229 @@
   scrollbar-width: none;
 }
 
-.heroCards::-webkit-scrollbar {
+.cards::-webkit-scrollbar {
   display: none;
 }
 
-.heroCard {
-  flex: none;
+.cards > * {
+  /* Two fit on the narrowest phone; more keep a readable width. */
+  flex: 1 0 var(--card-width, min(160px, calc((100% - var(--space-4)) / 2)));
+}
+
+.card {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-8);
-  width: 136px;
-  min-height: 80px;
-  padding: var(--space-12) var(--space-16);
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
   border-radius: var(--radius-md);
   background: var(--surface-hero-card);
   color: var(--text-on-brand);
-  text-decoration: none;
+  font: var(--fw-semibold) 14px/16px var(--font-sans);
+  text-align: left;
+  text-wrap: balance;
   scroll-snap-align: start;
-  font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  transition: opacity var(--dur-fast);
 }
 
-.heroCard strong {
-  font: var(--fw-semibold) var(--fs-body-lg) / var(--lh-body-lg) var(--font-sans);
-  overflow-wrap: anywhere;
+.card svg {
+  flex: none;
+  color: var(--purple-100);
 }
 
-/* Debts read as secondary to the money you hold. */
-.heroCardSoft {
-  background: rgb(255 255 255 / 0.12);
+.card:active {
+  opacity: 0.8;
 }
 
-.heroCardMore {
-  width: 104px;
-  justify-content: center;
-  align-items: flex-start;
-  background: transparent;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3);
+.cardLead,
+.cardLead svg {
+  color: var(--text-brand);
 }
 
-.tiles {
+.cardLead {
+  background: var(--surface-card);
+}
+
+/* Keeps the text on two lines beside the icon. */
+@media (max-width: 379px) {
+  .card {
+    font-size: 13px;
+  }
+}
+
+/* ---- Total (phones) ---- */
+.total {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-16) var(--screen-gutter) 0;
+  gap: var(--space-4);
+  padding: var(--space-24) var(--screen-gutter) var(--space-40);
+  color: var(--text-primary);
 }
 
-.tiles:empty {
-  display: none;
+.total:active {
+  background: var(--surface-sunken);
 }
 
-/* Grey tile row (design system TileButton) */
-.tile {
+.totalLabel {
   display: flex;
   align-items: center;
-  gap: var(--space-16);
-  min-height: 56px;
-  padding: var(--space-12) var(--space-20);
-  border-radius: var(--radius-lg);
-  background: var(--fill-neutral);
-  color: var(--text-primary);
-  text-decoration: none;
-  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
+  justify-content: space-between;
+  font: var(--fw-semibold) var(--fs-title-3) / var(--lh-title-3) var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
-.tile:active {
-  background: var(--fill-neutral-pressed);
-}
-
-.tile span {
-  flex: 1;
-}
-
-.tile strong {
-  font-weight: var(--fw-semibold);
-}
-
-.tile svg:last-child {
+.totalLabel svg {
   color: var(--text-secondary);
 }
 
-.latest {
-  padding: var(--space-20) 0 0;
+.totalAmount {
+  font: var(--fw-semibold) var(--fs-title-1) / var(--lh-title-1) var(--font-sans);
+  letter-spacing: var(--ls-tight);
 }
 
-.sectionHead {
+/* ---- Body ---- */
+.tiles {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0 var(--screen-gutter) var(--space-4);
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-32) var(--screen-gutter) 0;
 }
 
-.sectionHead a {
-  font-weight: var(--fw-medium);
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  padding: var(--space-40) var(--screen-gutter) 0;
+}
+
+.latest {
+  padding-top: var(--space-40);
+}
+
+.latestTitle {
+  padding: 0 var(--screen-gutter) var(--space-8);
+}
+
+.latestList > :nth-child(n + 6) {
+  display: none;
 }
 
 .empty {
-  padding: var(--space-8) var(--screen-gutter);
-  margin: 0;
+  padding: 0 var(--screen-gutter);
+}
+
+/* Centered grey pill ("Detalles de mi cuenta") */
+.seeAll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  min-height: 60px;
+  margin: var(--space-32) var(--screen-gutter) 0;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-pill);
+  background: var(--fill-neutral);
+  color: var(--text-primary);
+  font: var(--fw-medium) 17px/22px var(--font-sans);
+  transition: background var(--dur-fast);
+}
+
+.seeAll svg:last-child {
+  color: var(--text-secondary);
+}
+
+.seeAll:active {
+  background: var(--fill-neutral-pressed);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    opacity: 0.9;
+  }
+
+  .seeAll:hover {
+    background: var(--fill-neutral-pressed);
+  }
+}
+
+/* ---- Desktop ---- */
+@media (min-width: 900px) {
+  /* A card inside the content: total on one side, shortcuts on the other
+     (below it when they don't fit). */
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-24) var(--space-32);
+    margin: var(--space-32) var(--screen-gutter) 0;
+    padding: var(--space-32);
+    border: 0;
+    border-radius: var(--radius-dialog);
+  }
+
+  .heroBar,
+  .total {
+    display: none;
+  }
+
+  .heroTotal {
+    display: block;
+    flex: 1 0 auto;
+  }
+
+  .heroLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    font: var(--fw-medium) var(--fs-body-lg) / var(--lh-body-lg) var(--font-sans);
+  }
+
+  .heroAmount {
+    display: inline-block;
+    border-radius: var(--radius-xs);
+    color: inherit;
+    font: var(--fw-semibold) var(--fs-display) / var(--lh-display) var(--font-sans);
+    letter-spacing: var(--ls-tight);
+  }
+
+  .cards {
+    /* One on top of the other; a third and fourth start another column. */
+    display: grid;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 264px);
+    gap: var(--space-12);
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .card {
+    min-height: 44px;
+    padding: var(--space-4) var(--space-16);
+  }
+
+  .body {
+    margin-top: var(--space-40);
+  }
+
+  /* All five in one row, whatever the column width. */
+  .actions > div > * {
+    flex: 1 1 82px;
+    width: auto;
+  }
+}
+
+@media (min-width: 1100px) {
+  .latest {
+    padding-top: 0;
+  }
+
+  .latestList > :nth-child(n + 6) {
+    display: flex;
+  }
 }

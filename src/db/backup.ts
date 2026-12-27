@@ -1,13 +1,14 @@
 // Backups: full JSON export/import (with schema migrations) and CSV of movements.
 
 import { entryOf } from "@/domain/entry";
+import { isTithe } from "@/domain/tithing";
 import type { Movement } from "@/domain/types";
 import { t } from "@/i18n";
 import { migrate, type RawData } from "./migrations";
 import { getDB, SCHEMA_VERSION, type BalanceDB } from "./schema";
 
 const APP_ID = "balance";
-const TABLES = ["accounts", "people", "reasons", "movements", "settings"] as const;
+const TABLES = ["accounts", "people", "movements", "settings"] as const;
 
 export interface BackupFile {
   app: typeof APP_ID;
@@ -41,7 +42,8 @@ export function parseBackup(text: string): BackupFile {
     throw new InvalidBackup("not a balance backup");
   }
   if (b.schemaVersion > SCHEMA_VERSION) throw new InvalidBackup("newer version");
-  for (const n of TABLES) {
+  // Copies from before v4 also carry the reasons their movements point to.
+  for (const n of b.schemaVersion < 4 ? ([...TABLES, "reasons"] as const) : TABLES) {
     if (!Array.isArray(b.data[n])) throw new InvalidBackup(`missing ${n}`);
   }
   return {
@@ -82,7 +84,7 @@ export function movementsCsv(data: RawData): string {
   const name = (rows: Record<string, unknown>[], id: unknown) =>
     (rows.find((r) => r.id === id)?.name as string | undefined) ?? "";
   const H = t.backup.csv;
-  const header = [H.date, H.side, H.what, H.amount, H.account, H.toAccount, H.person, H.reason, H.note, H.tithe];
+  const header = [H.date, H.side, H.what, H.amount, H.account, H.toAccount, H.person, H.reason, H.essential, H.tithe];
   const rows = (data.movements as unknown as Movement[])
     .slice()
     .sort((a, b) => a.date - b.date)
@@ -92,14 +94,14 @@ export function movementsCsv(data: RawData): string {
       return [
         isoLocal(m.date),
         t.side[e.side],
-        t.entryOption[e.option] + (e.method === "goods" ? ` (${t.rowTag.goods})` : ""),
+        t.entryOption[e.option] + (e.method === "goods" ? ` (${t.row.goods})` : ""),
         signed,
         name(data.accounts, m.accountId),
         name(data.accounts, m.toAccountId),
         name(data.people, m.personId),
-        name(data.reasons, m.reasonId),
         m.note,
-        m.tithe ? H.yes : "",
+        m.essential ? H.yes : "",
+        m.tithe || isTithe(m) ? H.yes : "",
       ];
     });
   // BOM so Excel opens accents correctly.

@@ -1,139 +1,149 @@
 "use client";
 
 import {
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
-  HandCoins,
-  Handshake,
+  BanknoteArrowDown,
+  BanknoteArrowUp,
+  Coins,
   HandHeart,
+  Handshake,
   HeartHandshake,
+  PiggyBank,
   Scale,
-  Undo2,
+  ScanHeart,
   type LucideIcon,
 } from "lucide-react";
 import { entryOf } from "@/domain/entry";
 import { flowOf } from "@/domain/query";
-import type { Movement, MovementType } from "@/domain/types";
+import { isTithe } from "@/domain/tithing";
+import type { ID, Movement, MovementType } from "@/domain/types";
 import { t } from "@/i18n";
-import { formatTime } from "@/lib/dates";
+import { formatRowDate } from "@/lib/dates";
 import type { AppData } from "./AppData";
+import { IconCircle } from "./ui/blocks";
 import styles from "./MovementRow.module.css";
 
 const TYPE_ICON: Record<MovementType, LucideIcon> = {
-  income: ArrowDownLeft,
-  expense: ArrowUpRight,
+  income: PiggyBank,
+  expense: BanknoteArrowUp,
   transfer: ArrowLeftRight,
-  lend: HandCoins,
-  repayment: Undo2,
+  lend: Coins,
+  repayment: BanknoteArrowDown,
   settlement: Handshake,
   borrow: HandHeart,
   adjustment: Scale,
 };
 
-/** Title, subtitle and signed amount for a movement in a list. */
-export function describeMovement(m: Movement, data: AppData) {
-  const account = m.accountId ? data.accountById.get(m.accountId)?.name : undefined;
-  const toAccount = m.toAccountId ? data.accountById.get(m.toAccountId)?.name : undefined;
-  const person = m.personId ? data.personById.get(m.personId)?.name : undefined;
-  const reason = m.reasonId ? data.reasonById.get(m.reasonId)?.name : undefined;
+/** The account or person a page is about: its rows don't repeat the name. */
+export interface RowPage {
+  accountId?: ID;
+  personId?: ID;
+}
+
+/** Title, second line and signed amount for a movement in a list. */
+function describeMovement(m: Movement, data: AppData, page: RowPage = {}) {
+  const accountName = (id?: ID) =>
+    id && id !== page.accountId ? data.accountById.get(id)?.name : undefined;
+  const account = accountName(m.accountId);
+  const who = m.personId && m.personId !== page.personId ? data.personById.get(m.personId)?.name : undefined;
+  const { option, method, side } = entryOf(m);
 
   let title: string;
-  let context: string | undefined;
-  switch (m.type) {
+  // With people, the title says who and the second line which account.
+  let context = account;
+  switch (option) {
+    case "income":
+      title = t.row.income(account);
+      context = undefined;
+      break;
+    case "expense":
+      if (isTithe(m)) title = t.row.tithe;
+      else if (m.purpose === "fee") title = t.row.fee;
+      else {
+        title = t.row.expense(account);
+        context = m.essential ? t.row.essential : undefined;
+      }
+      break;
     case "transfer":
-      title = t.movementType.transfer;
-      context = `${account ?? "?"} → ${toAccount ?? "?"}`;
+      title = t.row.transfer(account, accountName(m.toAccountId));
+      context = t.row.ownAccounts;
       break;
     case "adjustment":
-      title = t.movementType.adjustment;
-      context =
-        m.targetBalance !== undefined
-          ? `${account} · ${t.movements.adjustTo(data.fmt(m.targetBalance))}`
-          : account;
+      title = t.row.adjustment(account);
+      context = m.targetBalance === undefined ? undefined : t.row.adjustedTo(data.fmt(m.targetBalance));
       break;
-    case "repayment":
-    case "settlement": {
-      // Old settlements may still carry a reason; it's ignored.
-      const { option, method } = entryOf(m);
-      title = t.entryOption[option];
-      // With people, who matters more than which account (shown when opened).
-      context = [
-        person,
-        method === "goods" ? t.rowTag.goods : undefined,
-        m.priorDebt ? t.movements.priorDebt : undefined,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+    case "repaidMe":
+      title = method === "goods" ? t.row.repaidMeGoods(who) : t.row.repaidMe(who);
       break;
-    }
-    case "lend":
-    case "borrow": {
-      const label = t.entryOption[entryOf(m).option];
-      title = reason ?? label;
-      context = [reason ? label : undefined, person].filter(Boolean).join(" · ");
+    case "iPaid":
+      title = method === "goods" ? t.row.iPaidGoods(who) : t.row.iPaid(who);
       break;
-    }
     default:
-      title = reason ?? t.movementType[m.type];
-      context = account;
+      title = t.row[option](who);
   }
+  if (m.priorDebt) context = [context, t.row.priorDebt].filter(Boolean).join(" · ");
 
   // Movements without money (in kind, forgiveness) read by who benefits.
-  const side = entryOf(m).side;
   const flow = m.type === "settlement" ? (side === "in" ? "in" : "out") : flowOf(m);
   const shown = m.type === "adjustment" ? m.amount : flow === "out" ? -m.amount : m.amount;
   return { title, context, flow, shown };
 }
 
+/** What a search looks at: the row as read, its kind, and the motivo it doesn't show. */
+export function searchText(m: Movement, data: AppData): string {
+  const { title, context } = describeMovement(m, data);
+  return [title, context, t.movementType[m.type], m.note, formatRowDate(m.date)].join(" ");
+}
+
+/**
+ * One movement: icon disc, what happened (wraps, never cut), "26 dic - 22:55 •
+ * context" and the amount on the right. The motivo shows when it's opened.
+ */
 export function MovementRow({
   movement: m,
   data,
   onClick,
-  showTime = true,
-  balanceAfter,
+  aside,
   delta,
   neutralTone,
+  page,
 }: {
   movement: Movement;
   data: AppData;
   onClick?: () => void;
-  showTime?: boolean;
-  /** Shown under the amount instead of the time (e.g. running balance). */
-  balanceAfter?: string;
+  /** Second line under the amount (e.g. running balance). */
+  aside?: string;
   /** Effect on one account/person; overrides the global in/out reading. */
   delta?: number;
   /** Keep the sign but don't color as in/out (e.g. a person's balance). */
   neutralTone?: boolean;
+  page?: RowPage;
 }) {
-  const Icon = m.forgiven ? HeartHandshake : TYPE_ICON[m.type];
-  const described = describeMovement(m, data);
+  const described = describeMovement(m, data, page);
   const { title, context } = described;
   const flow = delta === undefined ? described.flow : delta > 0 ? "in" : delta < 0 ? "out" : "neutral";
   const shown = delta ?? described.shown;
   const tone = neutralTone ? "neutral" : flow;
-  // A note is the most specific thing the user wrote ("Agua"), so it leads;
-  // the reason/kind moves to the subtitle. Time sits under the amount, which
-  // keeps every row two lines tall with the subtitle short enough to fit.
-  const note = m.note.trim();
-  const heading = note || title;
-  const subtitle = [note ? title : undefined, context].filter(Boolean).join(" · ");
-  const side = balanceAfter ?? (showTime ? formatTime(m.date) : undefined);
+  const Icon =
+    m.forgiven ? HeartHandshake
+    : isTithe(m) ? ScanHeart
+    : m.type === "repayment" && described.flow === "out" ? BanknoteArrowUp
+    : TYPE_ICON[m.type];
 
   return (
     <button type="button" className={styles.row} onClick={onClick}>
-      <span className={`${styles.icon} ${styles[tone]}`} aria-hidden>
-        <Icon size={22} strokeWidth={1.75} />
-      </span>
+      <IconCircle icon={Icon} tone={tone === "in" ? "in" : "neutral"} />
       <span className={styles.text}>
-        <span className={styles.title}>{heading}</span>
-        {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
+        <span className={styles.title}>{title}</span>
+        <span className={styles.subtitle}>
+          {[formatRowDate(m.date), context].filter(Boolean).join(" • ")}
+        </span>
       </span>
       <span className={styles.amountCol}>
-        <span className={`money ${styles.amount} money-${tone}`}>
+        <span className={`money ${styles.amount} ${tone === "in" ? "money-in" : ""}`}>
           {data.fmt(shown, { signed: delta !== undefined ? shown > 0 : flow === "in" })}
         </span>
-        {side && <span className={`money ${styles.after}`}>{side}</span>}
+        {aside && <span className={`money ${styles.aside}`}>{aside}</span>}
       </span>
     </button>
   );

@@ -9,6 +9,7 @@ import {
   SELECTORS,
   shiftMonths,
 } from "./reports";
+import { spendBucket } from "./query";
 import type { Movement, MovementType } from "./types";
 
 const at = (y: number, mo: number, d: number, h = 12) => new Date(y, mo - 1, d, h).getTime();
@@ -59,23 +60,23 @@ describe("periods", () => {
 describe("breakdown", () => {
   const period = presetPeriod("thisMonth", NOW);
   const ms = [
-    mv("expense", 30_000, at(2026, 10, 2), { reasonId: "food" }),
-    mv("expense", 20_000, at(2026, 10, 9), { reasonId: "food" }),
-    mv("expense", 45_000, at(2026, 10, 10), { reasonId: "fun" }),
-    mv("expense", 40_000, at(2026, 9, 5), { reasonId: "food" }),
-    mv("expense", 99_000, at(2026, 9, 20), { reasonId: "food" }), // after the 15th: outside prev
-    mv("expense", 7_000, at(2026, 9, 3), { reasonId: "gone" }),
-    mv("income", 500_000, at(2026, 10, 3), { reasonId: "work" }),
+    mv("expense", 30_000, at(2026, 10, 2), { essential: true }),
+    mv("expense", 20_000, at(2026, 10, 9), { essential: true }),
+    mv("expense", 45_000, at(2026, 10, 10)),
+    mv("expense", 40_000, at(2026, 9, 5), { essential: true }),
+    mv("expense", 99_000, at(2026, 9, 20), { essential: true }), // after the 15th: outside prev
+    mv("expense", 7_000, at(2026, 9, 3), { purpose: "tithing" }),
+    mv("income", 500_000, at(2026, 10, 3)),
     mv("transfer", 1_000_000, at(2026, 10, 3), { toAccountId: "cash" }),
   ];
 
-  it("ranks reasons by amount with previous-period values", () => {
-    const b = breakdown(ms, period, SELECTORS.expense);
+  it("ranks kinds of expense by amount with previous-period values", () => {
+    const b = breakdown(ms, period, SELECTORS.expense, spendBucket);
     expect(b.total).toBe(95_000);
     expect(b.previousTotal).toBe(47_000);
     expect(b.rows).toEqual([
-      { reasonId: "food", amount: 50_000, count: 2, previous: 40_000 },
-      { reasonId: "fun", amount: 45_000, count: 1, previous: 0 },
+      { key: "essential", amount: 50_000, count: 2, previous: 40_000 },
+      { key: "discretionary", amount: 45_000, count: 1, previous: 0 },
     ]);
   });
 
@@ -83,14 +84,15 @@ describe("breakdown", () => {
     const r = buildReport(
       [
         ...ms,
-        mv("lend", 50_000, at(2026, 10, 4), { reasonId: "lunch", personId: "dad" }),
+        mv("lend", 50_000, at(2026, 10, 4), { personId: "dad" }),
         mv("settlement", 5_000, at(2026, 10, 6), { personId: "dad", direction: "in", forgiven: true }),
         mv("settlement", 3_000, at(2026, 10, 6), { personId: "dad", direction: "in" }),
       ],
       period,
     );
     expect(r.income.total).toBe(500_000);
-    expect(r.lent.rows[0]).toMatchObject({ reasonId: "lunch", amount: 50_000 });
+    expect(r.income.rows).toMatchObject([{ key: "nu", amount: 500_000 }]);
+    expect(r.lent.rows).toMatchObject([{ key: "dad", amount: 50_000 }]);
     expect(r.borrowed.total).toBe(0);
     expect(r.forgivenByMe).toBe(5_000);
   });

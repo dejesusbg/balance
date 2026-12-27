@@ -1,68 +1,46 @@
 "use client";
 
-import { ArrowRight, Delete } from "lucide-react";
+import { Delete } from "lucide-react";
 import { t } from "@/i18n";
 import styles from "./Keypad.module.css";
 
 const MAX_DIGITS = 13;
 
+/** Appends digits to an amount ("000" too); ignores what wouldn't fit. */
+export function appendDigits(value: number, digits: string): number {
+  const next = value === 0 ? digits.replace(/^0+/, "") : `${value}${digits}`;
+  if (next.length > MAX_DIGITS) return value;
+  return next ? Number(next) : 0;
+}
+
+export const removeDigit = (value: number) => Math.floor(value / 10);
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0"];
+
 /**
- * Calculator-style keypad: digits on the left, ⌫ and a tall "next" disc on
- * the right (grey while disabled, as in the design system's flows).
- * Updates are applied to the latest value, so fast taps never drop digits.
+ * Flat phone-style keypad. Long press on ⌫ clears everything. Updates are
+ * applied to the latest value, so fast taps never drop digits.
  */
-export function Keypad({
-  onChange,
-  onNext,
-  nextDisabled,
-  nextLabel,
-}: {
-  onChange: (update: (prev: number) => number) => void;
-  onNext: () => void;
-  nextDisabled?: boolean;
-  nextLabel: string;
-}) {
-  const press = (key: string) =>
-    onChange((value) => {
-      const next = value === 0 ? key.replace(/^0+/, "") : `${value}${key}`;
-      if (next.length > MAX_DIGITS) return value;
-      return next ? Number(next) : 0;
-    });
-
-  const digit = (k: string, area?: string) => (
-    <button key={k} type="button" className={styles.key} style={area ? { gridArea: area } : undefined} onClick={() => press(k)}>
-      {k}
-    </button>
-  );
-
+export function Keypad({ onChange }: { onChange: (update: (prev: number) => number) => void }) {
   return (
     <div className={styles.keypad}>
-      {["1", "2", "3"].map((k) => digit(k))}
+      {KEYS.map((k) => (
+        <button key={k} type="button" className={styles.key} onClick={() => onChange((v) => appendDigits(v, k))}>
+          {k}
+        </button>
+      ))}
       <button
         type="button"
         className={styles.key}
-        onClick={() => onChange((value) => Math.floor(value / 10))}
+        onClick={() => onChange(removeDigit)}
         onContextMenu={(e) => {
           e.preventDefault();
           onChange(() => 0);
         }}
         aria-label={t.quickAdd.backspace}
       >
-        <Delete size={26} strokeWidth={1.75} aria-hidden />
+        <Delete size={26} aria-hidden />
       </button>
-      {["4", "5", "6"].map((k) => digit(k))}
-      <button
-        type="button"
-        className={styles.next}
-        onClick={onNext}
-        disabled={nextDisabled}
-        aria-label={nextLabel}
-      >
-        <ArrowRight size={28} strokeWidth={2} aria-hidden />
-      </button>
-      {["7", "8", "9"].map((k) => digit(k))}
-      {digit("000")}
-      {digit("0", "auto / span 2")}
     </div>
   );
 }

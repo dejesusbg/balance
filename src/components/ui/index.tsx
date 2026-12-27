@@ -1,9 +1,7 @@
 "use client";
 
-import { ChevronLeft, type LucideIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { t } from "@/i18n";
 import styles from "./ui.module.css";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
@@ -31,7 +29,7 @@ export function Button({
       className={cx(styles.button, styles[size], styles[variant], full && styles.full, className)}
       {...rest}
     >
-      {Icon && <Icon size={20} strokeWidth={1.75} aria-hidden />}
+      {Icon && <Icon size={20} aria-hidden />}
       {children}
     </button>
   );
@@ -65,7 +63,7 @@ export function IconButton({
       style={{ width: size, height: size, ...style }}
       {...rest}
     >
-      <Icon size={iconSize} strokeWidth={1.75} aria-hidden />
+      <Icon size={iconSize} aria-hidden />
     </button>
   );
 }
@@ -102,6 +100,42 @@ export function ChipGroup<T extends string>({
   );
 }
 
+/**
+ * Single-select row of bordered cards (icon, title, one or two lines), e.g.
+ * which account to use. Scrolls horizontally.
+ */
+export function ChoiceCards<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; title: string; sub?: string; icon: LucideIcon }[];
+  value: T | undefined;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cx(styles.chips, styles.choices)}>
+      {options.map(({ value: v, title, sub, icon: Icon }) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          className={styles.choice}
+          onClick={() => onChange(v)}
+        >
+          <Icon size={24} aria-hidden />
+          <span className={styles.choiceTitle}>{title}</span>
+          {sub && <span className={`money ${styles.choiceSub}`}>{sub}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Label over a control. Pair with `inputClass` for the underlined input. */
 export function Field({ label, children, htmlFor }: { label: string; children: ReactNode; htmlFor?: string }) {
   return (
     <div className={styles.field}>
@@ -120,15 +154,17 @@ export function Toggle({
   onChange,
   title,
   hint,
+  disabled,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   title: string;
   hint?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className={styles.toggle}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className={styles.toggleText}>
         <strong>{title}</strong>
         {hint && <span>{hint}</span>}
@@ -141,28 +177,4 @@ export const fieldLabelClass = styles.fieldLabel;
 
 export function Badge({ children }: { children: ReactNode }) {
   return <span className={styles.badge}>{children}</span>;
-}
-
-/**
- * Minimal bar with a back chevron; big titles live in the page body.
- * Goes back in history, or to `fallback` when the page was opened directly.
- */
-export function TopBar({
-  title,
-  onBack,
-  fallback = "/",
-}: {
-  title?: string;
-  onBack?: () => void;
-  fallback?: string;
-}) {
-  const router = useRouter();
-  const back = () => (window.history.length > 1 ? router.back() : router.push(fallback));
-  return (
-    <div className={styles.topBar}>
-      <IconButton icon={ChevronLeft} iconSize={28} label={t.common.back} onClick={onBack ?? back} />
-      <div className={styles.topBarTitle}>{title}</div>
-      <span />
-    </div>
-  );
 }

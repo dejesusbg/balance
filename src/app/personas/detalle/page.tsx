@@ -3,7 +3,7 @@
 import {
   Archive,
   ArchiveRestore,
-  HandCoins,
+  Coins,
   HandHeart,
   HeartHandshake,
   Pencil,
@@ -18,15 +18,16 @@ import { useFeedback } from "@/components/Feedback";
 import { MovementRow } from "@/components/MovementRow";
 import { PersonFormSheet } from "@/components/PersonForm";
 import { useQuickAdd } from "@/components/quick-add/QuickAdd";
-import { IconButton, TopBar } from "@/components/ui";
+import { TopBar } from "@/components/TopBar";
+import { IconButton } from "@/components/ui";
+import { BigAmount, CardList } from "@/components/ui/blocks";
 import { Segmented } from "@/components/ui/Segmented";
 import { ActionCircle, ActionRow } from "@/components/ui/ActionCircle";
 import { Avatar } from "@/components/ui/Avatar";
 import { updatePerson } from "@/db/repo";
-import { personSummary, personTimeline, type ReasonDebt } from "@/domain/people";
+import { personSummary, personTimeline } from "@/domain/people";
 import type { QuickAddPreset } from "@/components/quick-add/QuickAddForm";
 import { t } from "@/i18n";
-import { formatShortDate } from "@/lib/dates";
 import styles from "./detalle.module.css";
 
 const HISTORY_LIMIT = 150;
@@ -66,8 +67,8 @@ function PersonDetail() {
 
   // One circle per thing that can happen with a person; "En especie" is
   // picked inside the form ("¿Cómo?").
-  const actions: { icon: typeof HandCoins; label: string; preset: QuickAddPreset; brand?: boolean }[] = [
-    { icon: HandCoins, label: t.entryOption.lend, preset: { option: "lend" }, brand: true },
+  const actions: { icon: typeof Coins; label: string; preset: QuickAddPreset; brand?: boolean }[] = [
+    { icon: Coins, label: t.entryOption.lend, preset: { option: "lend" }, brand: true },
     { icon: HandHeart, label: t.entryOption.borrow, preset: { option: "borrow" } },
     { icon: Undo2, label: t.entryOption.repaidMe, preset: { option: "repaidMe" } },
     { icon: Wallet, label: t.entryOption.iPaid, preset: { option: "iPaid" } },
@@ -94,33 +95,6 @@ function PersonDetail() {
     { label: t.people.summary.forgivenOut, value: summary.forgivenOut },
   ].filter((l) => l.value !== 0);
 
-  const reasonBlock = (title: string, list: ReasonDebt[]) =>
-    list.length > 0 && (
-      <section className={styles.section}>
-        <h2 className="section-title">{title}</h2>
-        <ul className={styles.reasons}>
-          {list.map((r) => {
-            const name = r.reasonId
-              ? (data.reasonById.get(r.reasonId)?.name ?? t.people.noReason)
-              : t.people.noReason;
-            const settled = r.amount - r.open;
-            const line = t.people.reasonLine(data.fmt(r.amount), r.open ? data.fmt(r.open) : null);
-            return (
-              <li key={r.reasonId ?? "none"}>
-                <div className={styles.reasonHead}>
-                  <span className={styles.reasonName}>{name}</span>
-                </div>
-                <div className={styles.bar} role="img" aria-label={line}>
-                  <span style={{ width: r.amount ? `${(settled / r.amount) * 100}%` : 0 }} />
-                </div>
-                <div className={styles.reasonSub}>{line}</div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-
   async function toggleArchive() {
     if (!person) return;
     if (!person.archived) {
@@ -135,33 +109,30 @@ function PersonDetail() {
 
   return (
     <>
-      <TopBar fallback="/personas" />
-      {/* Compact header: who, where you stand, and edit/archive in one row. */}
+      <TopBar
+        fallback="/personas"
+        add={{ personId: person.id }}
+        actions={
+          <IconButton icon={Pencil} iconSize={22} label={t.people.edit} onClick={() => setEditing(true)} />
+        }
+      />
       <header className={styles.header}>
-        <Avatar name={person.name} size={48} muted={person.archived} />
         <div className={styles.who}>
+          <Avatar name={person.name} size={48} muted={person.archived} />
           <h1 className={styles.name}>{person.name}</h1>
-          <div className={styles.state}>
-            {t.people.state(sign)}
-            {sign !== 0 && (
-              <strong className={`money ${sign > 0 ? "money-in" : ""}`}> {data.fmt(Math.abs(summary.balance))}</strong>
-            )}
-          </div>
         </div>
-        <IconButton icon={Pencil} label={t.people.edit} onClick={() => setEditing(true)} size={40} iconSize={20} />
-        <IconButton
-          icon={person.archived ? ArchiveRestore : Archive}
-          label={person.archived ? t.people.unarchive : t.people.archive}
-          onClick={toggleArchive}
-          size={40}
-          iconSize={20}
-        />
+        <BigAmount
+          label={sign === 0 ? t.people.summary.balance : t.people.state(sign)}
+          tone={sign > 0 ? "in" : undefined}
+        >
+          {sign === 0 ? t.people.state(0) : data.fmt(Math.abs(summary.balance))}
+        </BigAmount>
       </header>
 
-      {!person.archived && (
-        <div className={styles.actions}>
-          <ActionRow>
-            {actions.map((a) => (
+      <div className={styles.actions}>
+        <ActionRow>
+          {!person.archived &&
+            actions.map((a) => (
               <ActionCircle
                 key={a.label}
                 icon={a.icon}
@@ -170,14 +141,17 @@ function PersonDetail() {
                 onClick={() => openNew({ ...a.preset, personId: person.id })}
               />
             ))}
-          </ActionRow>
-        </div>
-      )}
+          <ActionCircle
+            icon={person.archived ? ArchiveRestore : Archive}
+            label={person.archived ? t.people.unarchive : t.people.archive}
+            onClick={toggleArchive}
+          />
+        </ActionRow>
+      </div>
 
       <div className={styles.tabs}>
         <Segmented
           label={person.name}
-          size="sm"
           options={[
             { value: "history" as const, label: t.people.history },
             { value: "summary" as const, label: t.people.summary.title },
@@ -187,35 +161,11 @@ function PersonDetail() {
         />
       </div>
 
-      {tab === "summary" && (
-        <>
-          {lines.length > 0 && (
-            <section className={styles.section}>
-              <div className={styles.tiles}>
-                {lines.map((l) => (
-                  <div key={l.label} className={styles.tileStat}>
-                    <span>{l.label}</span>
-                    <strong className="money">{data.fmt(l.value, { signed: true })}</strong>
-                  </div>
-                ))}
-              </div>
-              {priorLines.length > 0 && (
-                <p className={styles.priorNote}>
-                  {priorLines.map((l) => `${l.label}: ${data.fmt(l.value)}`).join(" · ")}.{" "}
-                  {t.people.summary.priorHint}
-                </p>
-              )}
-            </section>
-          )}
-          {reasonBlock(t.people.lentByReason, summary.lentByReason)}
-          {reasonBlock(t.people.borrowedByReason, summary.borrowedByReason)}
-          {lines.length === 0 && <p className="page muted">{t.people.noHistory}</p>}
-        </>
-      )}
-
-      {tab === "history" && (
-        <section className={styles.historySection}>
-          {timeline.length === 0 && <p className="page muted">{t.people.noHistory}</p>}
+      {/* Tabs up to 1100px; on wide screens both panels sit side by side. */}
+      <div className="cols">
+        <section className={styles.panel} data-active={tab === "history"}>
+          <h2 className={`section-title ${styles.panelHead}`}>{t.people.history}</h2>
+          {timeline.length === 0 && <p className={styles.note}>{t.people.noHistory}</p>}
           {timeline.slice(0, HISTORY_LIMIT).map(({ movement, delta, balance }) => {
             // Loans show what's still open; everything else the running balance.
             const lot = lotById.get(movement.id);
@@ -229,19 +179,42 @@ function PersonDetail() {
                 data={data}
                 delta={delta}
                 neutralTone
-                showTime={false}
-                balanceAfter={`${formatShortDate(movement.date)} · ${status}`}
+                page={{ personId: person.id }}
+                aside={status}
                 onClick={() => openEdit(movement.id)}
               />
             );
           })}
           {summary.opening !== 0 && (
-            <p className={styles.openingNote}>
+            <p className={styles.note}>
               {t.people.summary.opening}: {stateText(summary.opening)}
             </p>
           )}
         </section>
-      )}
+
+        <section className={styles.panel} data-active={tab === "summary"}>
+          <h2 className={`section-title ${styles.panelHead}`}>{t.people.summary.title}</h2>
+          {lines.length > 0 && (
+            <div className={styles.lines}>
+              <CardList label={t.people.summary.title}>
+                {lines.map((l) => (
+                  <li key={l.label} className={styles.line}>
+                    <span>{l.label}</span>
+                    <strong className="money">{data.fmt(l.value, { signed: true })}</strong>
+                  </li>
+                ))}
+              </CardList>
+            </div>
+          )}
+          {priorLines.length > 0 && (
+            <p className={styles.note}>
+              {priorLines.map((l) => `${l.label}: ${data.fmt(l.value)}`).join(" · ")}.{" "}
+              {t.people.summary.priorHint}
+            </p>
+          )}
+          {lines.length === 0 && <p className={styles.note}>{t.people.noHistory}</p>}
+        </section>
+      </div>
 
       <PersonFormSheet open={editing} person={person} onClose={() => setEditing(false)} />
     </>

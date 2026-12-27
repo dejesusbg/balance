@@ -29,15 +29,15 @@ const mv = (type: MovementType, amount: number, extra: Partial<Movement> = {}): 
 describe("personSummary", () => {
   const dad = person("dad", 10_000);
   const movements = [
-    mv("lend", 50_000, { reasonId: "lunch" }),
-    mv("lend", 20_000, { reasonId: "emergency" }),
+    mv("lend", 50_000),
+    mv("lend", 20_000),
     mv("repayment", 30_000, { direction: "in" }),
     mv("settlement", 12_000, { direction: "in" }),
-    mv("borrow", 5_000, { reasonId: "emergency" }),
+    mv("borrow", 5_000),
     mv("repayment", 5_000, { direction: "out" }),
     mv("settlement", 1_000, { direction: "out" }),
     mv("settlement", 4_000, { direction: "in", forgiven: true }),
-    mv("lend", 999, { personId: "mom", reasonId: "lunch" }),
+    mv("lend", 999, { personId: "mom" }),
   ];
 
   it("totals each kind of movement and matches the ledger balance", () => {
@@ -62,7 +62,7 @@ describe("personSummary", () => {
       mv("repayment", 4_000, { direction: "out", priorDebt: true }),
     ];
     const s = personSummary(person("dad"), prior);
-    expect(s).toMatchObject({ balance: 0, paidMe: 0, priorIn: 30_000, priorOut: 4_000, lentByReason: [] });
+    expect(s).toMatchObject({ balance: 0, paidMe: 0, priorIn: 30_000, priorOut: 4_000 });
   });
 });
 
@@ -70,18 +70,13 @@ describe("debtLots (FIFO)", () => {
   const dad = person("dad");
 
   it("pays off the oldest loan first", () => {
-    const a = mv("lend", 50_000, { reasonId: "lunch", date: 1 });
-    const b = mv("lend", 20_000, { reasonId: "emergency", date: 2 });
+    const a = mv("lend", 50_000, { date: 1 });
+    const b = mv("lend", 20_000, { date: 2 });
     const pay = mv("repayment", 60_000, { direction: "in", date: 3 });
     const lots = debtLots(dad, [pay, b, a]);
     expect(lots.map((l) => [l.movementId, l.amount, l.remaining])).toEqual([
       [a.id, 50_000, 0],
       [b.id, 20_000, 10_000],
-    ]);
-    const s = personSummary(dad, [a, b, pay]);
-    expect(s.lentByReason).toEqual([
-      { reasonId: "lunch", amount: 50_000, open: 0 },
-      { reasonId: "emergency", amount: 20_000, open: 10_000 },
     ]);
   });
 
@@ -107,7 +102,7 @@ describe("debtLots (FIFO)", () => {
   it("a loan that offsets an older debt keeps its full amount but less open", () => {
     const lots = debtLots(dad, [
       mv("borrow", 10_000, { date: 1 }),
-      mv("lend", 30_000, { reasonId: "gift", date: 2 }),
+      mv("lend", 30_000, { date: 2 }),
     ]);
     expect(lots.map((l) => [l.side, l.amount, l.remaining])).toEqual([
       ["iOwe", 10_000, 0],

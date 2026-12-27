@@ -1,12 +1,6 @@
 import { t } from "@/i18n";
 import { DEFAULT_CURRENCY } from "@/domain/money";
-import type {
-  Account,
-  Person,
-  Reason,
-  ReasonGroup,
-  Settings,
-} from "@/domain/types";
+import type { Account, Person, Settings } from "@/domain/types";
 
 /**
  * Random UUID v4. crypto.randomUUID() only exists in secure contexts
@@ -24,12 +18,11 @@ export function newId(): string {
 export const DEFAULT_SETTINGS: Settings = {
   key: "settings",
   currency: DEFAULT_CURRENCY,
-  theme: "system",
   lastExportAt: null,
   lastUsed: {},
 };
 
-/** Accounts, people, reasons and settings created on first run. */
+/** Accounts, people and settings created on first run. */
 export function buildBaseSeed(now: number) {
   const accounts: Account[] = t.seed.accounts.map((name, order) => ({
     id: newId(),
@@ -49,27 +42,5 @@ export function buildBaseSeed(now: number) {
     createdAt: now,
   }));
 
-  const reasons: Reason[] = (
-    Object.entries(t.seed.reasons) as [
-      ReasonGroup,
-      readonly {
-        name: string;
-        essential?: boolean;
-        role?: Reason["role"];
-      }[],
-    ][]
-  ).flatMap(([group, list]) =>
-    list.map((r, order) => ({
-      id: newId(),
-      name: r.name,
-      group,
-      order,
-      archived: false,
-      essential: r.essential ?? false,
-      role: r.role,
-      createdAt: now,
-    })),
-  );
-
-  return { accounts, people, reasons, settings: { ...DEFAULT_SETTINGS } };
+  return { accounts, people, settings: { ...DEFAULT_SETTINGS } };
 }

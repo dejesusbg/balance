@@ -14,12 +14,20 @@
   justify-content: center;
   gap: 6px;
   height: 40px;
+  padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
-  font: var(--fw-semibold) 15px/1 var(--font-sans);
+  font: var(--fw-medium) var(--fs-body) / 1 var(--font-sans);
+  white-space: nowrap;
   transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+@media (hover: hover) {
+  .segment[aria-checked="false"]:hover {
+    color: var(--text-primary);
+  }
 }
 
 .segment[aria-checked="true"] {
@@ -29,5 +37,5 @@
 
 .sm .segment {
   height: 36px;
-  font-size: 13px;
+  font-size: 14px;
 }

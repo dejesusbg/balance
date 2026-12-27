@@ -6,9 +6,6 @@ import {
   adjustAccount,
   createAccount,
   createPerson,
-  createReason,
-  moveReason,
-  updateReason,
   deleteMovement,
   moveAccount,
   updatePerson,
@@ -19,7 +16,6 @@ import {
 
 let db: BalanceDB;
 let nu: string, nequi: string, cash: string, mom: string;
-let food: string, work: string, lunch: string;
 
 beforeEach(async () => {
   db = new BalanceDB(`repo-${crypto.randomUUID()}`);
@@ -27,11 +23,6 @@ beforeEach(async () => {
   const accounts = await db.accounts.orderBy("order").toArray();
   [nu, nequi, cash] = accounts.map((a) => a.id);
   mom = (await db.people.orderBy("order").first())!.id;
-  const reasons = await db.reasons.toArray();
-  const byName = (group: string, name: string) => reasons.find((r) => r.group === group && r.name === name)!.id;
-  food = byName("expense", "Comida");
-  work = byName("income", "Trabajo");
-  lunch = byName("loan", "Comida");
 });
 
 const balances = async () =>
@@ -40,7 +31,7 @@ const balances = async () =>
 describe("saveMovement", () => {
   it("creates, then edits, recalculating balances", async () => {
     const { id } = await saveMovement(
-      { type: "income", amount: 100_000, date: 1, accountId: nu, reasonId: work, note: " pago " },
+      { type: "income", amount: 100_000, date: 1, accountId: nu, note: " pago " },
       undefined,
       db,
     );
@@ -48,7 +39,7 @@ describe("saveMovement", () => {
     expect((await balances()).get(nu)).toBe(100_000);
 
     await saveMovement(
-      { type: "income", amount: 80_000, date: 1, accountId: nequi, reasonId: work, note: "" },
+      { type: "income", amount: 80_000, date: 1, accountId: nequi, note: "" },
       id,
       db,
     );
@@ -72,7 +63,6 @@ describe("saveMovement", () => {
         date: 1,
         personId: mom,
         direction: "in",
-        reasonId: lunch,
         toAccountId: cash,
         note: "",
       },
@@ -84,38 +74,49 @@ describe("saveMovement", () => {
     expect(m.toAccountId).toBeUndefined();
   });
 
-  it("stores forgiven only on settlements, without reason or priorDebt", async () => {
-    const base = { amount: 5_000, date: 1, personId: mom, reasonId: lunch, note: "", forgiven: true, priorDebt: true };
+  it("stores forgiven only on settlements, without priorDebt", async () => {
+    const base = { amount: 5_000, date: 1, personId: mom, note: "", forgiven: true, priorDebt: true };
     const { id: a } = await saveMovement({ ...base, type: "settlement", direction: "in" }, undefined, db);
     const { id: b } = await saveMovement({ ...base, type: "repayment", direction: "in", accountId: nu }, undefined, db);
     expect(await db.movements.get(a)).toMatchObject({ forgiven: true });
-    expect((await db.movements.get(a))!.reasonId).toBeUndefined();
     expect((await db.movements.get(a))!.priorDebt).toBeUndefined();
     expect((await db.movements.get(b))!.forgiven).toBeUndefined();
   });
 
-  it("does not store a reason on repayments", async () => {
-    const { id } = await saveMovement(
-      { type: "repayment", direction: "in", amount: 10_000, date: 1, accountId: nu, personId: mom, reasonId: lunch, note: "" },
-      undefined,
-      db,
-    );
-    expect((await db.movements.get(id))!.reasonId).toBeUndefined();
+  it("stores what an expense was: important, a tithe, or neither", async () => {
+    const base = { amount: 9_000, date: 1, accountId: nu, note: "" };
+    const save = async (extra: object, type: "expense" | "income" = "expense") => {
+      const { id } = await saveMovement({ ...base, type, ...extra }, undefined, db);
+      const m = (await db.movements.get(id))!;
+      return [m.essential, m.purpose];
+    };
+    expect(await save({ essential: true })).toEqual([true, undefined]);
+    expect(await save({ purpose: "tithing" })).toEqual([undefined, "tithing"]);
+    // A tithe counts apart, and neither applies outside expenses.
+    expect(await save({ essential: true, purpose: "tithing" })).toEqual([undefined, "tithing"]);
+    expect(await save({ essential: true, purpose: "tithing" }, "income")).toEqual([undefined, undefined]);
+  });
+
+  it("keeps the date a movement was registered on when it's edited", async () => {
+    const draft = { type: "transfer" as const, amount: 1_000, date: 100, accountId: nu, toAccountId: cash, note: "", fee: 50 };
+    const { id } = await saveMovement(draft, undefined, db);
+    await saveMovement({ ...draft, amount: 2_000, date: 999, fee: 70 }, id, db);
+    expect((await db.movements.toArray()).map((m) => m.date)).toEqual([100, 100]);
   });
 
   it("stores tithe only on incomes and remembers the last choice", async () => {
     const base = { amount: 100_000, date: 1, accountId: nu, note: "", tithe: true };
-    const { id: a } = await saveMovement({ ...base, type: "income", reasonId: work }, undefined, db);
-    const { id: b } = await saveMovement({ ...base, type: "expense", reasonId: food }, undefined, db);
+    const { id: a } = await saveMovement({ ...base, type: "income" }, undefined, db);
+    const { id: b } = await saveMovement({ ...base, type: "expense" }, undefined, db);
     expect((await db.movements.get(a))!.tithe).toBe(true);
     expect((await db.movements.get(b))!.tithe).toBeUndefined();
     expect((await db.settings.get("settings"))!.lastUsed.tithe).toBe(true);
-    await saveMovement({ ...base, type: "income", reasonId: work, tithe: false }, undefined, db);
+    await saveMovement({ ...base, type: "income", tithe: false }, undefined, db);
     expect((await db.settings.get("settings"))!.lastUsed.tithe).toBe(false);
   });
 
   it("keeps priorDebt only on repayments and settlements", async () => {
-    const base = { amount: 30_000, date: 1, accountId: nu, personId: mom, reasonId: lunch, note: "", priorDebt: true };
+    const base = { amount: 30_000, date: 1, accountId: nu, personId: mom, note: "", priorDebt: true };
     const { id: a } = await saveMovement({ ...base, type: "repayment", direction: "in" }, undefined, db);
     const { id: b } = await saveMovement({ ...base, type: "lend" }, undefined, db);
     expect((await db.movements.get(a))!.priorDebt).toBe(true);
@@ -124,14 +125,14 @@ describe("saveMovement", () => {
     expect(pb.get(mom)).toBe(30_000);
   });
 
-  it("remembers the last type, account and reason", async () => {
+  it("remembers the last type and account", async () => {
     await saveMovement(
-      { type: "expense", amount: 5_000, date: 1, accountId: cash, reasonId: food, note: "" },
+      { type: "expense", amount: 5_000, date: 1, accountId: cash, note: "" },
       undefined,
       db,
     );
     const s = (await db.settings.get("settings"))!;
-    expect(s.lastUsed).toMatchObject({ type: "expense", accountId: cash, reasonByType: { expense: food } });
+    expect(s.lastUsed).toMatchObject({ type: "expense", accountId: cash });
   });
 });
 
@@ -150,7 +151,7 @@ describe("transfer fee", () => {
     const { id } = await saveMovement(transfer(2_000), undefined, db);
     const t = (await db.movements.get(id))!;
     const fee = (await db.movements.get(t.linkedId!))!;
-    expect(fee).toMatchObject({ type: "expense", amount: 2_000, accountId: nu, linkedId: id });
+    expect(fee).toMatchObject({ type: "expense", purpose: "fee", amount: 2_000, accountId: nu, linkedId: id });
     let b = await balances();
     expect(b.get(nu)).toBe(-52_000);
     expect(b.get(nequi)).toBe(50_000);
@@ -158,6 +159,11 @@ describe("transfer fee", () => {
     await saveMovement(transfer(3_500), id, db);
     expect(await db.movements.count()).toBe(2);
     expect((await db.movements.get(fee.id))!.amount).toBe(3_500);
+
+    // What's written or marked on the fee itself survives editing the transfer.
+    await saveMovement({ ...fee, amount: 3_500, note: "Cajero", essential: true }, fee.id, db);
+    await saveMovement(transfer(4_000), id, db);
+    expect(await db.movements.get(fee.id)).toMatchObject({ amount: 4_000, purpose: "fee", note: "Cajero", essential: true });
 
     await saveMovement(transfer(0), id, db);
     expect(await db.movements.count()).toBe(1);
@@ -178,7 +184,7 @@ describe("transfer fee", () => {
 describe("undo", () => {
   it("undoing a create removes it", async () => {
     const { undo: token } = await saveMovement(
-      { type: "expense", amount: 1_000, date: 1, accountId: nu, reasonId: food, note: "" },
+      { type: "expense", amount: 1_000, date: 1, accountId: nu, note: "" },
       undefined,
       db,
     );
@@ -188,12 +194,12 @@ describe("undo", () => {
 
   it("undoing an edit restores the previous version", async () => {
     const { id } = await saveMovement(
-      { type: "lend", amount: 20_000, date: 1, accountId: nu, personId: mom, reasonId: lunch, note: "" },
+      { type: "lend", amount: 20_000, date: 1, accountId: nu, personId: mom, note: "" },
       undefined,
       db,
     );
     const { undo: token } = await saveMovement(
-      { type: "lend", amount: 5_000, date: 1, accountId: nu, personId: mom, reasonId: lunch, note: "" },
+      { type: "lend", amount: 5_000, date: 1, accountId: nu, personId: mom, note: "" },
       id,
       db,
     );
@@ -206,7 +212,7 @@ describe("undo", () => {
 describe("accounts", () => {
   it("adjusts an account to the real balance at a date", async () => {
     await saveMovement(
-      { type: "income", amount: 30_000, date: 100, accountId: cash, reasonId: work, note: "" },
+      { type: "income", amount: 30_000, date: 100, accountId: cash, note: "" },
       undefined,
       db,
     );
@@ -235,32 +241,5 @@ describe("people", () => {
     const pb = personBalances(await db.people.toArray(), await db.movements.toArray());
     expect(pb.get(mom)).toBe(40_000);
     expect(pb.get(id)).toBe(-15_000);
-  });
-});
-
-describe("reasons", () => {
-  const names = async (group: string) =>
-    (await db.reasons.where("group").equals(group).toArray())
-      .sort((a, b) => a.order - b.order)
-      .map((r) => r.name);
-
-  it("adds at the end of its group with sensible defaults", async () => {
-    const id = await createReason("income", " Clases ", db);
-    expect(await db.reasons.get(id)).toMatchObject({ name: "Clases", group: "income", order: 4 });
-    const ex = await createReason("expense", "Mascotas", db);
-    expect(await db.reasons.get(ex)).toMatchObject({ order: 8, essential: false });
-  });
-
-  it("reorders within the group only", async () => {
-    await moveReason(work, 1, db);
-    expect((await names("income")).slice(0, 2)).toEqual(["Regalo", "Trabajo"]);
-    expect((await names("expense"))[0]).toBe("Compra deseada");
-  });
-
-  it("edits flags and refuses to archive built-in reasons", async () => {
-    await updateReason(food, { essential: false, name: "Comida y mercado" }, db);
-    expect(await db.reasons.get(food)).toMatchObject({ essential: false, name: "Comida y mercado" });
-    const tithing = (await db.reasons.toArray()).find((r) => r.role === "tithing")!;
-    await expect(updateReason(tithing.id, { archived: true }, db)).rejects.toThrow();
   });
 });

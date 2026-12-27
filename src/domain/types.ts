@@ -31,8 +31,6 @@ export type MovementType =
  */
 export type Direction = "in" | "out";
 
-export type ReasonGroup = "income" | "expense" | "loan";
-
 export interface Account {
   id: ID;
   name: string;
@@ -52,19 +50,6 @@ export interface Person {
   createdAt: Timestamp;
 }
 
-export interface Reason {
-  id: ID;
-  name: string;
-  group: ReasonGroup;
-  order: number;
-  archived: boolean;
-  /** Expense reasons: counts as essential spending in the health check. */
-  essential: boolean;
-  /** Special built-in meaning. */
-  role?: "tithing" | "fee";
-  createdAt: Timestamp;
-}
-
 export interface Movement {
   id: ID;
   type: MovementType;
@@ -79,8 +64,8 @@ export interface Movement {
   /** Destination account for transfers. */
   toAccountId?: ID;
   personId?: ID;
-  reasonId?: ID;
   direction?: Direction;
+  /** "Motivo" on screen: optional, in the user's own words. */
   note: string;
   /** Links a transfer and its fee expense. */
   linkedId?: ID;
@@ -99,6 +84,13 @@ export interface Movement {
   forgiven?: boolean;
   /** Income only: "Añadir al diezmo" — 10% of it is owed as tithe. */
   tithe?: boolean;
+  /** Expense only: "Fue importante" — counts as necessary spending. */
+  essential?: boolean;
+  /**
+   * Expense only, when it has a meaning of its own: a tithe ("Es diezmo") or
+   * the fee the app records for a transfer.
+   */
+  purpose?: "tithing" | "fee";
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -106,7 +98,6 @@ export interface Movement {
 export interface Settings {
   key: "settings";
   currency: CurrencyConfig;
-  theme: "system" | "light" | "dark";
   lastExportAt: Timestamp | null;
   /** "Más tarde" on the backup reminder hides it until this moment. */
   backupSnoozedUntil?: Timestamp;
@@ -115,8 +106,6 @@ export interface Settings {
   lastUsed: {
     type?: MovementType;
     accountId?: ID;
-    /** Last reason picked per movement type. */
-    reasonByType?: Partial<Record<MovementType, ID>>;
     /** Last "Añadir al diezmo" choice for income. */
     tithe?: boolean;
   };
@@ -127,15 +116,3 @@ export interface CurrencyConfig {
   symbol: string;
   locale: string;
 }
-
-/**
- * Which reason group each movement type uses. Anything that settles a debt
- * (repayment, in-kind, forgiveness) has no reason: the "why" belongs to the
- * loan. Transfers and adjustments don't have one either.
- */
-export const REASON_GROUP_BY_TYPE: Partial<Record<MovementType, ReasonGroup>> = {
-  income: "income",
-  expense: "expense",
-  lend: "loan",
-  borrow: "loan",
-};

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ArrowUp, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useAppData } from "@/components/AppData";
 import { PersonFormSheet } from "@/components/PersonForm";
-import { Button, TopBar } from "@/components/ui";
+import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
+import { BigAmount, IconCircle, PromoCard } from "@/components/ui/blocks";
 import { peopleWithBalances, type PersonRow } from "@/domain/people";
 import { t } from "@/i18n";
 import { formatLongDate } from "@/lib/dates";
@@ -41,45 +42,63 @@ export default function PeoplePage() {
             </span>
           )}
         </span>
-        <ChevronRight size={20} strokeWidth={1.75} className={styles.chevron} aria-hidden />
       </Link>
     </li>
   );
 
   return (
     <>
-      <TopBar fallback="/ajustes" />
-      <div className={styles.page}>
-        <h1 className="page-title">{t.people.title}</h1>
-        <div className={styles.totals}>
-          <div className={styles.total}>
-            <span>{t.people.owedToMe}</span>
-            <strong className="money money-in">{data.fmt(owedToMe)}</strong>
-          </div>
-          <div className={styles.total}>
-            <span>{t.people.iOwe}</span>
-            <strong className="money">{data.fmt(iOwe)}</strong>
-          </div>
+      {/* Phones: the bar is part of the lavender band. Desktop: a plain title. */}
+      <div className="mobile-only">
+        <TopBar root fallback="/ajustes" tone="band" title={t.people.title} />
+      </div>
+      <h1 className={`page-title ${styles.title}`}>{t.people.title}</h1>
+
+      <div className={styles.layout}>
+        <section className={styles.band}>
+          <BigAmount label={t.people.owedToMe} size="md" tone={owedToMe > 0 ? "in" : undefined}>
+            <span className={styles.up}>
+              {owedToMe > 0 && <ArrowUp size={36} aria-hidden />}
+              {data.fmt(owedToMe)}
+            </span>
+          </BigAmount>
+          <BigAmount label={t.people.iOwe} size="md">
+            {data.fmt(iOwe)}
+          </BigAmount>
+        </section>
+
+        <div className={styles.main}>
+          {active.length === 0 ? (
+            <div className={styles.empty}>
+              <PromoCard
+                icon={UsersRound}
+                title={t.people.emptyTitle.map((part, i) => (i % 2 ? <em key={part}>{part}</em> : part))}
+                text={t.people.empty}
+                action={{ label: t.people.add, onClick: () => setAdding(true) }}
+              />
+            </div>
+          ) : (
+            <ul className={styles.list}>
+              {active.map(row)}
+              <li>
+                <button type="button" className={`${styles.row} ${styles.add}`} onClick={() => setAdding(true)}>
+                  <IconCircle icon={Plus} />
+                  {t.people.add}
+                </button>
+              </li>
+            </ul>
+          )}
+
+          {archived.length > 0 && (
+            <section>
+              <h2 className={`section-title ${styles.archivedHead}`}>
+                {t.people.archived} ({archived.length})
+              </h2>
+              <ul className={styles.list}>{archived.map(row)}</ul>
+            </section>
+          )}
         </div>
       </div>
-
-      {active.length === 0 && <p className="page muted">{t.people.empty}</p>}
-      <ul className={styles.list}>{active.map(row)}</ul>
-
-      <div className="page">
-        <Button variant="secondary" icon={Plus} full onClick={() => setAdding(true)}>
-          {t.people.add}
-        </Button>
-      </div>
-
-      {archived.length > 0 && (
-        <>
-          <div className="page">
-            <h2 className="section-title">{t.people.archived}</h2>
-          </div>
-          <ul className={styles.list}>{archived.map(row)}</ul>
-        </>
-      )}
 
       <PersonFormSheet open={adding} onClose={() => setAdding(false)} />
     </>

@@ -1,131 +1,83 @@
 .header {
   display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: 0 var(--space-12) var(--space-16) var(--screen-gutter);
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-8) var(--screen-gutter) var(--space-32);
 }
 
 .who {
-  flex: 1;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
 }
 
 .name {
+  min-width: 0;
   margin: 0;
   font: var(--fw-semibold) var(--fs-title-2) / var(--lh-title-2) var(--font-sans);
   letter-spacing: var(--ls-tight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.state {
-  font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-sans);
-  color: var(--text-secondary);
-}
-
-.state strong {
-  font-weight: var(--fw-semibold);
-}
-
-.state strong:not(:global(.money-in)) {
-  color: var(--text-primary);
+/* Narrow desktop: keep the seven circles on one line. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .actions > div > * {
+    width: 88px;
+  }
 }
 
 .tabs {
-  padding: var(--space-16) var(--screen-gutter) var(--space-8);
-  border-bottom: var(--border-card) solid var(--divider);
+  padding: var(--space-32) var(--screen-gutter) var(--space-8);
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-8);
+/* One panel at a time, chosen by the tabs… */
+.panel[data-active="false"],
+.panelHead {
+  display: none;
 }
 
-.tileStat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-12);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  font: var(--fw-medium) var(--fs-caption) / var(--lh-caption) var(--font-sans);
+/* …until both fit side by side. */
+@media (min-width: 1100px) {
+  .tabs {
+    display: none;
+  }
+
+  .panel[data-active="false"] {
+    display: block;
+  }
+
+  .panelHead {
+    display: block;
+    padding: var(--space-40) var(--screen-gutter) var(--space-8);
+  }
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-16) var(--screen-gutter) 0;
+  font: var(--fw-regular) 15px/21px var(--font-sans);
   color: var(--text-secondary);
 }
 
-.tileStat strong {
-  font: var(--fw-semibold) var(--fs-body) / var(--lh-body) var(--font-sans);
-  color: var(--text-primary);
+/* ---- Summary ---- */
+.lines {
+  padding: var(--space-16) var(--screen-gutter) 0;
 }
 
-.priorNote {
-  margin: var(--space-12) 0 0;
-  font-size: var(--fs-body-sm);
-  color: var(--text-secondary);
-}
-
-.actions {
-  padding-bottom: var(--space-4);
-}
-
-.section {
-  padding: var(--space-20) var(--screen-gutter);
-  border-bottom: var(--border-card) solid var(--divider);
-}
-
-.reasons {
-  list-style: none;
-  margin: var(--space-12) 0 0;
-  padding: 0;
+.line {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-20);
-}
-
-.reasonHead {
-  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-16);
-  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
+  min-height: 56px;
+  padding: var(--space-12) var(--space-16);
+  font: var(--fw-regular) 15px/21px var(--font-sans);
 }
 
-.reasonName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.line + .line {
+  border-top: 1px solid var(--divider);
 }
 
-/* How much of what this reason added has been balanced out */
-.bar {
-  height: 6px;
-  margin: var(--space-8) 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--fill-neutral);
-  overflow: hidden;
+.line strong {
+  font-weight: var(--fw-semibold);
 }
-
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--brand);
-}
-
-.reasonSub {
-  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
-  color: var(--text-secondary);
-}
-
-.historySection {
-  padding-bottom: var(--space-8);
-}
-
-.openingNote {
-  margin: 0;
-  padding: var(--space-12) var(--screen-gutter);
-  color: var(--text-secondary);
-  font-size: var(--fs-body-sm);
-}
-

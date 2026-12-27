@@ -1,76 +1,110 @@
-.page {
-  padding: calc(var(--space-24) + env(safe-area-inset-top)) var(--screen-gutter) 0;
+/* Phones open straight on the profile row, so the heading is only for screen
+   readers; desktop shows it like every other section. */
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* Grey tile row, as in the design system's TileButton */
-.tile {
+.profile {
   display: flex;
   align-items: center;
-  gap: var(--space-20);
-  min-height: 72px;
-  padding: var(--space-16) var(--space-20);
-  border-radius: var(--radius-lg);
-  background: var(--fill-neutral);
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: background var(--dur-fast);
+  gap: var(--space-16);
+  padding: var(--space-32) var(--screen-gutter) var(--space-24);
 }
 
-.tile:active {
-  background: var(--fill-neutral-pressed);
+.profileName {
+  font: var(--fw-bold) 17px/24px var(--font-sans);
 }
 
-.tile > svg:last-child {
-  color: var(--text-secondary);
-  margin-left: auto;
-}
-
-.tileText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tileTitle {
-  font: var(--fw-medium) 17px/22px var(--font-sans);
-}
-
-.tileSub {
-  font: var(--fw-regular) 15px/20px var(--font-sans);
+.profileSub {
+  margin-top: 2px;
+  font: var(--fw-regular) var(--fs-body-sm) / 21px var(--font-sans);
   color: var(--text-secondary);
 }
 
-.tiles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
+.tile {
+  padding: 0 var(--screen-gutter);
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-12);
-  margin-top: var(--space-32);
+.menus {
+  margin-top: var(--space-16);
 }
 
-.section > [role="radiogroup"] {
-  align-self: stretch;
+/* ---- Sheets ---- */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.hint,
+.status,
+.error {
+  margin: 0;
 }
 
 .hint {
-  margin: 0;
-  font-size: var(--fs-body-sm);
+  font: var(--fw-regular) var(--fs-body-sm) / 21px var(--font-sans);
+  text-wrap: pretty;
   color: var(--text-secondary);
 }
 
 .status {
-  margin: 0;
-  font-weight: var(--fw-medium);
+  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
+}
+
+.error {
+  font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  color: var(--status-bad);
 }
 
 .buttons {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+
+/* ---- Desktop ---- */
+@media (min-width: 900px) {
+  .title {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin: 0;
+    padding: var(--space-8) var(--screen-gutter);
+  }
+
+  /* Rows keep 16px around the text for the hover fill, and the text still
+     lines up with the title. */
+  .columns {
+    max-width: 800px;
+    padding-inline: calc(var(--screen-gutter) - var(--space-16));
+  }
+
+  .columns > * {
+    --screen-gutter: 16px;
+  }
+
+  .profile {
+    padding-block: var(--space-16);
+  }
+}
+
+@media (min-width: 1100px) {
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-32);
+    max-width: none;
+  }
+
+  .columns > .tile {
+    align-self: center;
+  }
 }

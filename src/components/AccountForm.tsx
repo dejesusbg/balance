@@ -44,7 +44,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
         e.preventDefault();
         submit();
       }}
-      style={{ display: "flex", flexDirection: "column", gap: "var(--space-20)" }}
+      style={{ display: "flex", flexDirection: "column", gap: "var(--space-32)" }}
     >
       <Field label={t.accounts.name} htmlFor="acc-name">
         <input

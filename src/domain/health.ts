@@ -4,8 +4,9 @@
 import { totals } from "./ledger";
 import { debtLots } from "./people";
 import { monthlyTotals, type MonthTotals } from "./reports";
-import { tithingRules, tithingSummary } from "./tithing";
-import type { Account, Amount, Movement, Person, Reason } from "./types";
+import { spendBucket, type SpendBucket } from "./query";
+import { tithingSummary } from "./tithing";
+import type { Account, Amount, Movement, Person } from "./types";
 
 const DAY = 86_400_000;
 export const DAYS_PER_MONTH = 30.44;
@@ -57,28 +58,14 @@ export function completeMonths(movements: Movement[], now: number, max = LOOKBAC
     .filter((m) => m.start >= firstUsable);
 }
 
-export type SpendBucket = "essential" | "discretionary" | "tithing";
+export type SpendSplit = Record<SpendBucket, Amount>;
 
-export interface SpendSplit {
-  essential: Amount;
-  discretionary: Amount;
-  tithing: Amount;
-}
-
-/** Splits expenses in [from, to] by the reason's "essential" flag (tithing apart). */
-export function spendSplit(
-  movements: Movement[],
-  reasons: Reason[],
-  from: number,
-  to: number,
-): SpendSplit {
-  const byId = new Map(reasons.map((r) => [r.id, r]));
+/** Splits expenses in [from, to] by "Fue importante" (tithing apart). */
+export function spendSplit(movements: Movement[], from: number, to: number): SpendSplit {
   const split: SpendSplit = { essential: 0, discretionary: 0, tithing: 0 };
   for (const m of movements) {
     if (m.type !== "expense" || m.date < from || m.date > to) continue;
-    const r = m.reasonId ? byId.get(m.reasonId) : undefined;
-    const bucket: SpendBucket = r?.role === "tithing" ? "tithing" : r?.essential ? "essential" : "discretionary";
-    split[bucket] += m.amount;
+    split[spendBucket(m)] += m.amount;
   }
   return split;
 }
@@ -173,11 +160,10 @@ export interface HealthMetrics {
 export function healthMetrics(input: {
   accounts: Account[];
   people: Person[];
-  reasons: Reason[];
   movements: Movement[];
   now: number;
 }): HealthMetrics {
-  const { accounts, people, reasons, movements, now } = input;
+  const { accounts, people, movements, now } = input;
   const months = completeMonths(movements, now);
   const recent = months.slice(-SPEND_AVG_MONTHS);
   const avgSpend = recent.length ? Math.round(recent.reduce((s, m) => s + m.expense, 0) / recent.length) : null;
@@ -186,7 +172,7 @@ export function healthMetrics(input: {
   if (recent.length) {
     const from = recent[0].start;
     const to = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1).getTime() - 1;
-    const total = spendSplit(movements, reasons, from, to);
+    const total = spendSplit(movements, from, to);
     avgSplit = {
       essential: Math.round(total.essential / recent.length),
       discretionary: Math.round(total.discretionary / recent.length),
@@ -207,12 +193,12 @@ export function healthMetrics(input: {
     avgSplit,
     savingsRateAvg: savingsRate(totalIncome, totalExpense),
     month,
-    monthSplit: spendSplit(movements, reasons, month.start, now),
+    monthSplit: spendSplit(movements, month.start, now),
     savingsRateMonth: savingsRate(month.income, month.expense),
     liquid: t.liquid,
     owedToMe: t.owedToMe,
     runwayMonths: avgSpend && avgSpend > 0 ? Math.max(0, t.liquid) / avgSpend : null,
     loans: openLoans(people, movements, now),
-    tithingPending: tithingSummary(movements, tithingRules(reasons)).pending,
+    tithingPending: tithingSummary(movements).pending,
   };
 }

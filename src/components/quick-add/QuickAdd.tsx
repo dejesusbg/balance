@@ -1,12 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import type { ID } from "@/domain/types";
 import { t } from "@/i18n";
 import { Sheet } from "../ui/Sheet";
 import { QuickAddForm, type QuickAddPreset } from "./QuickAddForm";
-import styles from "./QuickAdd.module.css";
 
 interface QuickAddApi {
   /** Opens the sheet for a new movement, optionally pre-filled. */
@@ -39,21 +37,10 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={{ openNew, openEdit }}>
       {children}
 
-      <button
-        type="button"
-        className={styles.fab}
-        onClick={() => openNew()}
-        aria-label={t.quickAdd.open}
-        title={t.quickAdd.open}
-        hidden={state.open}
-      >
-        <Plus size={30} strokeWidth={2} aria-hidden />
-      </button>
-
       <Sheet
         open={state.open}
         onClose={close}
-        tall
+        full
         bare
         title={state.open && state.editId ? t.quickAdd.titleEdit : t.quickAdd.titleNew}
       >

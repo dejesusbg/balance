@@ -1,30 +1,36 @@
-.page {
-  padding: 0 var(--screen-gutter) var(--space-16);
+/* On phones the bar already shows the title. */
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 
-.totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-8);
-}
-
-.total {
+/* ---- Lavender band with the two totals ---- */
+.band {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-16);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
-  color: var(--text-secondary);
+  gap: var(--space-16);
+  padding: var(--space-12) var(--screen-gutter) var(--space-24);
+  background: var(--surface-band);
 }
 
-.total strong {
-  font: var(--fw-semibold) var(--fs-body-lg) / var(--lh-body-lg) var(--font-sans);
+.up {
+  --icon-stroke: 1.5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.total strong:not(:global(.money-in)) {
-  color: var(--text-primary);
+/* The arrow's box has its own padding; line it up with the label. */
+.up svg {
+  margin-left: -2px;
+}
+
+/* ---- Contact rows ---- */
+.main {
+  padding-top: var(--space-8);
 }
 
 .list {
@@ -37,15 +43,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-16);
-  padding: var(--space-16) var(--space-16) var(--space-16) var(--screen-gutter);
-  border-bottom: var(--border-card) solid var(--divider);
+  width: 100%;
+  min-height: 80px;
+  padding: var(--space-16) var(--screen-gutter);
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  background: transparent;
   color: var(--text-primary);
+  text-align: left;
   text-decoration: none;
   transition: background var(--dur-fast);
 }
 
 .row:active {
   background: var(--surface-sunken);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: color-mix(in srgb, var(--surface-sunken) 50%, transparent);
+  }
 }
 
 .text {
@@ -57,34 +74,89 @@
 }
 
 .name {
-  font: var(--fw-medium) 17px/22px var(--font-sans);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: var(--fw-medium) var(--fs-body) / 22px var(--font-sans);
+  overflow-wrap: anywhere;
 }
 
 .sub {
-  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  font: var(--fw-regular) 15px/20px var(--font-sans);
   color: var(--text-secondary);
 }
 
 .amountCol {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
 }
 
-.state {
-  font: var(--fw-regular) var(--fs-caption) / var(--lh-caption) var(--font-sans);
-  color: var(--text-secondary);
-}
-
 .amount {
-  font: var(--fw-semibold) 17px/22px var(--font-sans);
+  font: var(--fw-semibold) var(--fs-body) / 22px var(--font-sans);
 }
 
-.chevron {
+.state {
+  font: var(--fw-regular) 15px/20px var(--font-sans);
   color: var(--text-secondary);
-  flex: none;
+}
+
+.add {
+  color: var(--text-brand);
+  font: var(--fw-medium) 17px/22px var(--font-sans);
+}
+
+.archivedHead {
+  padding: var(--space-40) var(--screen-gutter) var(--space-8);
+}
+
+.empty {
+  padding: var(--space-16) var(--screen-gutter) 0;
+}
+
+/* ---- Desktop ---- */
+@media (min-width: 900px) {
+  .title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    padding: 80px var(--screen-gutter) 0;
+  }
+
+  .band {
+    flex-direction: row;
+    gap: var(--space-24);
+    margin: 0 var(--screen-gutter);
+    padding: var(--space-24);
+    border-radius: var(--radius-dialog);
+  }
+
+  .band > * {
+    flex: 1;
+  }
+}
+
+/* Wide: people on the left, totals beside them. */
+@media (min-width: 1100px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: var(--space-24);
+    align-items: start;
+  }
+
+  .main {
+    grid-area: 1 / 1;
+    margin-top: calc(-1 * var(--space-16));
+    padding-top: 0;
+  }
+
+  .band {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: var(--space-24);
+    flex-direction: column;
+    margin-left: 0;
+  }
 }

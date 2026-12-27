@@ -1,6 +1,7 @@
-// Pure report math: totals by reason for a period, comparisons, monthly series.
+// Pure report math: totals for a period, comparisons, monthly series.
 
-import type { Amount, ID, Movement } from "./types";
+import { spendBucket } from "./query";
+import type { Amount, Movement } from "./types";
 
 export type PeriodPreset = "thisMonth" | "lastMonth" | "last3" | "custom";
 
@@ -57,31 +58,33 @@ export function previousPeriod(p: Period): Period {
 
 const inPeriod = (m: Movement, p: Period) => m.date >= p.from && m.date <= p.to;
 
-export interface ReasonRow {
-  reasonId: ID | undefined;
+export interface BreakdownRow {
+  /** What the rows are split by: an account, a person or a kind of expense. */
+  key: string;
   amount: Amount;
   count: number;
-  /** Same reason in the previous period. */
+  /** Same key in the previous period. */
   previous: Amount;
 }
 
-export interface ReasonBreakdown {
+export interface Breakdown {
   total: Amount;
   previousTotal: Amount;
-  rows: ReasonRow[];
+  rows: BreakdownRow[];
 }
 
-/** Totals per reason for movements matching `select`, with the previous period. */
+/** Totals per `keyOf` for movements matching `select`, with the previous period. */
 export function breakdown(
   movements: Movement[],
   period: Period,
   select: (m: Movement) => boolean,
-): ReasonBreakdown {
+  keyOf: (m: Movement) => string,
+): Breakdown {
   const prev = previousPeriod(period);
-  const rows = new Map<ID | undefined, ReasonRow>();
-  const row = (id: ID | undefined) => {
-    let r = rows.get(id);
-    if (!r) rows.set(id, (r = { reasonId: id, amount: 0, count: 0, previous: 0 }));
+  const rows = new Map<string, BreakdownRow>();
+  const row = (key: string) => {
+    let r = rows.get(key);
+    if (!r) rows.set(key, (r = { key, amount: 0, count: 0, previous: 0 }));
     return r;
   };
   let total = 0;
@@ -89,19 +92,19 @@ export function breakdown(
   for (const m of movements) {
     if (!select(m)) continue;
     if (inPeriod(m, period)) {
-      const r = row(m.reasonId);
+      const r = row(keyOf(m));
       r.amount += m.amount;
       r.count += 1;
       total += m.amount;
     } else if (inPeriod(m, prev)) {
-      row(m.reasonId).previous += m.amount;
+      row(keyOf(m)).previous += m.amount;
       previousTotal += m.amount;
     }
   }
   return {
     total,
     previousTotal,
-    // Reasons only seen in the previous period are dropped from the ranking.
+    // Keys only seen in the previous period are dropped from the ranking.
     rows: [...rows.values()].filter((r) => r.count > 0).sort((a, b) => b.amount - a.amount),
   };
 }
@@ -113,11 +116,17 @@ export const SELECTORS = {
   borrowed: (m: Movement) => m.type === "borrow",
 };
 
+const byAccount = (m: Movement) => m.accountId ?? "";
+const byPerson = (m: Movement) => m.personId ?? "";
+
 export interface Report {
-  income: ReasonBreakdown;
-  expense: ReasonBreakdown;
-  lent: ReasonBreakdown;
-  borrowed: ReasonBreakdown;
+  /** By account. */
+  income: Breakdown;
+  /** By kind of expense (see spendBucket). */
+  expense: Breakdown;
+  /** By person. */
+  lent: Breakdown;
+  borrowed: Breakdown;
   /** Debt I forgave others in the period: money that won't come back. */
   forgivenByMe: Amount;
 }
@@ -130,10 +139,10 @@ export function buildReport(movements: Movement[], period: Period): Report {
     }
   }
   return {
-    income: breakdown(movements, period, SELECTORS.income),
-    expense: breakdown(movements, period, SELECTORS.expense),
-    lent: breakdown(movements, period, SELECTORS.lent),
-    borrowed: breakdown(movements, period, SELECTORS.borrowed),
+    income: breakdown(movements, period, SELECTORS.income, byAccount),
+    expense: breakdown(movements, period, SELECTORS.expense, spendBucket),
+    lent: breakdown(movements, period, SELECTORS.lent, byPerson),
+    borrowed: breakdown(movements, period, SELECTORS.borrowed, byPerson),
     forgivenByMe,
   };
 }

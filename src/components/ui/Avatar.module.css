@@ -4,8 +4,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--brand-tint);
-  color: var(--text-brand);
+  background: var(--fill-neutral);
+  color: var(--text-primary);
   font-weight: var(--fw-semibold);
   line-height: 1;
 }

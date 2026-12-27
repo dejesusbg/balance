@@ -2,17 +2,7 @@
 // the previous state of the rows it touched, so "Deshacer" can put them back.
 
 import { accountBalanceAt, adjustmentDelta } from "@/domain/ledger";
-import {
-  REASON_GROUP_BY_TYPE,
-  type Account,
-  type Amount,
-  type ID,
-  type Movement,
-  type Person,
-  type Reason,
-  type ReasonGroup,
-  type Settings,
-} from "@/domain/types";
+import type { Account, Amount, ID, Movement, Person, Settings } from "@/domain/types";
 import {
   validateMovement,
   type MovementDraft,
@@ -36,15 +26,17 @@ export interface MovementInput extends MovementDraft {
   fee?: Amount;
 }
 
-/** Creates (no id) or updates (with id) a movement. */
+/**
+ * Creates (no id) or updates (with id) a movement. Its date is when it was
+ * first registered: editing never changes it.
+ */
 export async function saveMovement(
   input: MovementInput,
   id?: ID,
   db: BalanceDB = getDB(),
 ): Promise<{ id: ID; undo: UndoToken }> {
   const { fee = 0, ...draft } = input;
-  const reasons = new Map((await db.reasons.toArray()).map((r) => [r.id, r]));
-  const errors = validateMovement(draft, reasons);
+  const errors = validateMovement(draft);
   if (fee < 0 || !Number.isSafeInteger(fee)) errors.push("amountRequired");
   if (errors.length) throw new ValidationFailed(errors);
 
@@ -52,7 +44,7 @@ export async function saveMovement(
   const now = Date.now();
   const movementId = id ?? newId();
 
-  await db.transaction("rw", [db.movements, db.reasons, db.settings], async () => {
+  await db.transaction("rw", [db.movements, db.settings], async () => {
     const before = id ? ((await db.movements.get(id)) ?? null) : null;
     const linked = before?.linkedId ? await db.movements.get(before.linkedId) : undefined;
     undo.movements.push({ id: movementId, before });
@@ -60,6 +52,7 @@ export async function saveMovement(
     const movement: Movement = {
       ...clean(draft),
       id: movementId,
+      date: before?.date ?? draft.date,
       createdAt: before?.createdAt ?? now,
       updatedAt: now,
     };
@@ -68,21 +61,20 @@ export async function saveMovement(
     const wantsFee = draft.type === "transfer" && fee > 0;
     const isTransferWithFee = before?.type === "transfer" && linked;
     if (wantsFee) {
-      const feeReason =
-        [...reasons.values()].find((r) => r.role === "fee" && !r.archived) ??
-        [...reasons.values()].find((r) => r.group === "expense" && !r.archived);
       const feeId = isTransferWithFee ? linked.id : newId();
       undo.movements.push({ id: feeId, before: isTransferWithFee ? linked : null });
       await db.movements.put({
+        note: "",
+        createdAt: now,
+        // Keeps what the user wrote or marked on the fee itself.
+        ...(isTransferWithFee ? linked : {}),
         id: feeId,
         type: "expense",
+        purpose: "fee",
         amount: fee,
-        date: draft.date,
+        date: movement.date,
         accountId: draft.accountId,
-        reasonId: isTransferWithFee ? linked.reasonId : feeReason?.id,
-        note: isTransferWithFee ? linked.note : "",
         linkedId: movementId,
-        createdAt: isTransferWithFee ? linked.createdAt : now,
         updatedAt: now,
       });
       movement.linkedId = feeId;
@@ -230,58 +222,6 @@ async function moveInOrder(db: BalanceDB, tableName: "accounts" | "people", id: 
   });
 }
 
-// ---- Reasons ----
-
-export async function createReason(
-  group: ReasonGroup,
-  name: string,
-  db: BalanceDB = getDB(),
-): Promise<ID> {
-  const inGroup = await db.reasons.where("group").equals(group).toArray();
-  const reason: Reason = {
-    id: newId(),
-    name: name.trim(),
-    group,
-    order: Math.max(-1, ...inGroup.map((r) => r.order)) + 1,
-    archived: false,
-    essential: false,
-    createdAt: Date.now(),
-  };
-  await db.reasons.add(reason);
-  return reason.id;
-}
-
-export async function updateReason(
-  id: ID,
-  patch: Partial<Pick<Reason, "name" | "essential" | "archived">>,
-  db: BalanceDB = getDB(),
-) {
-  const reason = await db.reasons.get(id);
-  if (!reason) return;
-  // Built-in reasons (tithing, transfer fee) are used by the app itself.
-  if (patch.archived && reason.role) throw new Error("Built-in reasons can't be archived");
-  await db.reasons.update(id, {
-    ...patch,
-    ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-  });
-}
-
-/** Swaps a reason with its neighbour within its group. */
-export async function moveReason(id: ID, dir: -1 | 1, db: BalanceDB = getDB()) {
-  await db.transaction("rw", db.reasons, async () => {
-    const reason = await db.reasons.get(id);
-    if (!reason) return;
-    const list = (await db.reasons.where("group").equals(reason.group).toArray()).sort(
-      (a, b) => a.order - b.order,
-    );
-    const i = list.findIndex((r) => r.id === id);
-    const j = i + dir;
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    await Promise.all(list.map((r, order) => db.reasons.update(r.id, { order })));
-  });
-}
-
 // ---- Settings ----
 
 export async function updateSettings(
@@ -295,13 +235,10 @@ async function rememberLastUsed(db: BalanceDB, m: Movement) {
   if (m.type === "adjustment" || (m.linkedId && m.type === "expense")) return;
   const settings = await db.settings.get("settings");
   if (!settings) return;
-  const reasonByType = { ...settings.lastUsed.reasonByType };
-  if (m.reasonId) reasonByType[m.type] = m.reasonId;
   await db.settings.update("settings", {
     lastUsed: {
       type: m.type,
       accountId: m.accountId ?? settings.lastUsed.accountId,
-      reasonByType,
       tithe: m.type === "income" ? Boolean(m.tithe) : settings.lastUsed.tithe,
     },
   });
@@ -325,8 +262,12 @@ function clean(d: MovementDraft): MovementDraft {
     // Forgiving a debt the app never knew about changes nothing.
     else if (d.priorDebt) out.priorDebt = true;
   }
-  if (d.reasonId && REASON_GROUP_BY_TYPE[d.type]) out.reasonId = d.reasonId;
   if (d.type === "adjustment" && d.targetBalance !== undefined) out.targetBalance = d.targetBalance;
   if (d.type === "income" && d.tithe) out.tithe = true;
+  if (d.type === "expense") {
+    if (d.purpose) out.purpose = d.purpose;
+    // A tithe counts apart, so "important" doesn't apply to it.
+    if (d.essential && d.purpose !== "tithing") out.essential = true;
+  }
   return out;
 }

@@ -1,6 +1,9 @@
 // All UI strings live here. To add another language, copy this file
 // (e.g. en.ts) keeping the same shape, and switch it in i18n/index.ts.
 
+/** "tu cuenta Nu", but "tu Cuenta de ahorros". */
+const yours = (account: string) => (/^cuenta\b/i.test(account) ? `tu ${account}` : `tu cuenta ${account}`);
+
 export const es = {
   app: {
     name: "Balance",
@@ -11,6 +14,7 @@ export const es = {
     movements: "Movimientos",
     reports: "Reportes",
     settings: "Ajustes",
+    label: "Principal",
   },
   movementType: {
     income: "Ingreso",
@@ -53,14 +57,42 @@ export const es = {
     goodsHint: "Con algo que no es dinero (ej. una invitación a almorzar). No mueve tus cuentas.",
   },
   forgivenHint: "La deuda se cancela sin que nadie pague. No mueve tus cuentas.",
-  /** Row context for debt movements, e.g. "en especie". */
-  rowTag: {
+  /**
+   * What each movement reads like in a list. Names are left out on that
+   * account's or person's own page.
+   */
+  row: {
+    income: (account?: string) => (account ? `Recibiste dinero en ${yours(account)}` : "Recibiste dinero"),
+    expense: (account?: string) => (account ? `Gastaste dinero de ${yours(account)}` : "Gastaste dinero"),
+    tithe: "Diste el diezmo",
+    fee: "Pagaste una comisión",
+    transfer: (from?: string, to?: string) =>
+      from && to
+        ? `Pasaste dinero de ${from} a ${to}`
+        : to
+          ? `Pasaste dinero a ${yours(to)}`
+          : `Recibiste dinero de ${yours(from ?? "")}`,
+    adjustment: (account?: string) => (account ? `Ajustaste el saldo de ${yours(account)}` : "Ajustaste el saldo"),
+    lend: (who?: string) => (who ? `Le prestaste dinero a ${who}` : "Le prestaste dinero"),
+    borrow: (who?: string) => (who ? `${who} te prestó dinero` : "Te prestó dinero"),
+    repaidMe: (who?: string) => (who ? `Recibiste un pago de ${who}` : "Recibiste un pago"),
+    repaidMeGoods: (who?: string) => (who ? `${who} te pagó en especie` : "Te pagó en especie"),
+    iPaid: (who?: string) => (who ? `Le pagaste a ${who}` : "Le pagaste"),
+    iPaidGoods: (who?: string) => (who ? `Le pagaste en especie a ${who}` : "Le pagaste en especie"),
+    forgivenMe: (who?: string) => (who ? `${who} te perdonó una deuda` : "Te perdonó una deuda"),
+    iForgave: (who?: string) => (who ? `Le perdonaste una deuda a ${who}` : "Le perdonaste una deuda"),
+    /** Second line, after the date. */
+    essential: "Importante",
+    ownAccounts: "Entre tus cuentas",
+    adjustedTo: (v: string) => `Quedó en ${v}`,
+    priorDebt: "Deuda anterior",
     goods: "en especie",
   },
-  reasonGroup: {
-    income: "Ingresos",
-    expense: "Gastos",
-    loan: "Préstamos",
+  /** Kinds of expense, in Salud financiera, reports and filters. */
+  spend: {
+    essential: "Importante",
+    discretionary: "No importante",
+    tithing: "Diezmo",
   },
   home: {
     totalNow: "Dinero disponible",
@@ -68,27 +100,38 @@ export const es = {
     iOwe: "Debo",
     accounts: "Mis cuentas",
     latest: "Últimos movimientos",
-    seeAll: "Ver todos",
+    seeAll: "Ver todos los movimientos",
     empty: "Aún no hay movimientos. Toca + para registrar el primero.",
+    emptyTitle: "Registra tu primer",
+    emptyTitleAccent: "movimiento",
+    emptyText: "Anota cuánto fue y por qué. Con eso, Balance te muestra a dónde se va tu plata.",
+    healthCard: "¿Cómo va tu plata este mes?",
+    reportCard: (month: string) => `Tu reporte de ${month}`,
+    tithingCard: "Ponte al día con el diezmo",
     showAmounts: "Mostrar montos",
     hideAmounts: "Ocultar montos",
   },
   quickAdd: {
     open: "Registrar movimiento",
+    openShort: "Registrar",
     titleNew: "Nuevo movimiento",
     titleEdit: "Editar movimiento",
-    next: "Siguiente",
+    next: "Continuar",
+    keyboardHint: "Escribe el monto con el teclado y presiona Enter.",
     backToAmount: "Volver al monto",
     amount: "Monto",
     account: "Cuenta",
     fromAccount: "Desde",
     toAccount: "Hacia",
     person: "Persona",
-    reason: "Motivo",
-    note: "Nota",
+    searchPerson: "Buscar persona",
+    essential: "Fue importante",
+    essentialHint: "Algo que necesitabas: comida, transporte, salud…",
+    isTithe: "Es diezmo",
+    isTitheHint: "Se resta de tu diezmo pendiente y se cuenta aparte.",
+    note: "Motivo",
     notePlaceholder: "Opcional",
     date: "Fecha",
-    now: "Ahora",
     fee: "Comisión",
     feeHint: "Se registra como un gasto aparte.",
     realBalance: "Saldo real en la cuenta",
@@ -102,7 +145,6 @@ export const es = {
     updated: "Movimiento actualizado",
     deleted: "Movimiento eliminado",
     noPeople: "Agrega personas en Ajustes.",
-    noReasons: "No hay motivos activos para este tipo.",
     backspace: "Borrar último dígito",
     close: "Cerrar",
     feeOf: "Comisión de transferencia",
@@ -118,27 +160,31 @@ export const es = {
   },
   movements: {
     title: "Movimientos",
-    search: "Buscar en notas",
+    search: "Buscar movimiento",
     filters: "Filtros",
     clear: "Limpiar",
     all: "Todos",
-    type: "Tipo",
+    side: "Tipo",
     option: "Qué pasó",
     account: "Cuenta",
     person: "Persona",
-    reason: "Motivo",
+    spend: "Tipo de gasto",
     from: "Desde",
     to: "Hasta",
     empty: "No hay movimientos con estos filtros.",
+    noneTitle: "Aún no hay movimientos",
+    noneText: "Registra el primero y aquí verás a dónde se va tu plata.",
     count: (n: number) => (n === 1 ? "1 movimiento" : `${n} movimientos`),
     today: "Hoy",
     yesterday: "Ayer",
-    adjustTo: (v: string) => `Ajuste a ${v}`,
-    priorDebt: "deuda anterior",
     showMore: "Mostrar más",
   },
   accounts: {
     title: "Mis cuentas",
+    active: "Activas",
+    transfer: "Transferir",
+    search: "Buscar movimiento",
+    noResults: "Ningún movimiento coincide con la búsqueda.",
     add: "Agregar cuenta",
     name: "Nombre",
     namePlaceholder: "Ej. Daviplata",
@@ -151,12 +197,13 @@ export const es = {
     archiveConfirm:
       "La cuenta se oculta de las listas, pero su historial se conserva. ¿Archivar?",
     adjust: "Ajustar saldo",
+    adjustTitle: "¿Un saldo no coincide?",
     adjustHint:
       "Escribe cuánto tiene la cuenta en realidad. Registramos la diferencia como un ajuste.",
     adjusted: "Saldo ajustado",
     noChange: "El saldo ya coincide.",
-    history: "Historial",
-    balance: "Saldo",
+    history: "Movimientos",
+    balance: "Saldo disponible",
     moveUp: "Subir",
     moveDown: "Bajar",
     notFound: "No encontramos esta cuenta.",
@@ -185,7 +232,9 @@ export const es = {
     archiveWithBalance: (state: string) =>
       `Todavía hay saldo pendiente (${state}). ¿Archivar de todos modos?`,
     notFound: "No encontramos esta persona.",
-    empty: "Aún no hay personas.",
+    empty: "Aún no hay personas. Agrega a alguien para registrar lo que se prestan y se pagan.",
+    /** Odd parts are highlighted. */
+    emptyTitle: ["Anota quién te ", "debe", " y a quién le ", "debes"],
     history: "Historial",
     noHistory: "Sin movimientos con esta persona.",
     noActivity: "Sin movimientos",
@@ -205,32 +254,7 @@ export const es = {
       priorHint: "No cambian el saldo: esas deudas no estaban registradas.",
       balance: "Saldo",
     },
-    lentByReason: "Lo que le presté, por motivo",
-    borrowedByReason: "Lo que me prestó, por motivo",
-    noReason: "Sin motivo",
     lotState: (open: string | null) => (open === null ? "pagado" : `pendiente ${open}`),
-    reasonLine: (amount: string, open: string | null) =>
-      `${amount} · ${open === null ? "pagado" : `pendiente ${open}`}`,
-    moveUp: "Subir",
-    moveDown: "Bajar",
-  },
-  reasons: {
-    title: "Motivos",
-    add: "Agregar motivo",
-    edit: "Editar motivo",
-    name: "Nombre",
-    namePlaceholder: "Ej. Mascotas",
-    essential: "Esencial",
-    essentialHint: "Cuenta como gasto necesario en la revisión de salud (comida, transporte…).",
-    builtInTithing: "Diezmo",
-    builtInFee: "Comisión",
-    builtInHint: "Lo usa la app (diezmo o comisiones), por eso no se puede archivar.",
-    archive: "Archivar",
-    unarchive: "Restaurar",
-    archived: "Archivados",
-    archiveHint: "Se oculta al registrar, pero los movimientos que lo usan se conservan.",
-    uses: (n: number) => (n === 1 ? "1 movimiento" : `${n} movimientos`),
-    save: "Guardar",
     moveUp: "Subir",
     moveDown: "Bajar",
   },
@@ -248,10 +272,10 @@ export const es = {
     in: "Entradas",
     out: "Salidas",
     net: "Balance",
-    incomeByReason: "Entradas por motivo",
-    expenseByReason: "Salidas por motivo",
-    lentByReason: "Préstamos que hice, por motivo",
-    borrowedByReason: "Préstamos que recibí, por motivo",
+    income: "Entradas por cuenta",
+    expense: "¿Fue importante?",
+    lent: "Lo que presté",
+    borrowed: "Lo que me prestaron",
     forgiven: "Deudas que perdoné",
     forgivenHint: "Dinero que no va a volver.",
     noData: "Sin movimientos en este periodo.",
@@ -262,8 +286,7 @@ export const es = {
     tabs: { out: "Salidas", in: "Entradas", loans: "Préstamos", monthly: "Mes a mes" },
     monthlyHint: "Entradas y salidas de los últimos 6 meses.",
     month: "Mes",
-    noReason: "Sin motivo",
-    seeMovements: (name: string) => `Ver movimientos de ${name}`,
+    seeMovements: (name: string) => `Ver movimientos: ${name}`,
   },
   tithing: {
     title: "Diezmo",
@@ -275,6 +298,7 @@ export const es = {
     paid: "Dado",
     history: "Historial",
     noHistory: "Aún no hay ingresos marcados con «Añadir al diezmo».",
+    formulaTitle: "Cómo se calcula",
     formula:
       "Es el 10% de cada ingreso que marcas con «Añadir al diezmo», menos los diezmos que registras.",
   },
@@ -291,7 +315,7 @@ export const es = {
           ? `A este ritmo gastarás ${pct}% más que tu promedio de 3 meses.`
           : `A este ritmo gastarás ${-pct}% menos que tu promedio de 3 meses.`,
       projection: (net: string, negative: boolean) =>
-        negative ? `Si sigues así, cerrarías el mes en ${net}.` : `Si sigues así, cerrarías el mes con ${net} a favor.`,
+        negative ? `Si sigues así, cerrarías el mes en -${net}.` : `Si sigues así, cerrarías el mes con ${net} a favor.`,
       savings: (rate: number, avg: number | null) =>
         rate < 0
           ? "Este mes estás gastando más de lo que te entra."
@@ -302,7 +326,7 @@ export const es = {
       incomeVolatile: (min: string, max: string) =>
         `Tus ingresos varían mucho (entre ${min} y ${max} al mes). Un colchón de 3 meses te protege.`,
       incomeStable: "Tus ingresos han sido estables.",
-      discretionary: (pct: number) => `El ${pct}% de lo que gastas no es esencial.`,
+      discretionary: (pct: number) => `El ${pct}% de lo que gastas no es importante.`,
       lentShare: (pct: number) => `El ${pct}% de tu dinero está prestado.`,
       oldLoan: (name: string, amount: string, days: number) =>
         `${name} te debe ${amount} desde hace ${days} días.`,
@@ -315,10 +339,7 @@ export const es = {
     max: "Máximo",
     spending: "Gasto mensual",
     spendingHint: "Promedio de los últimos 3 meses completos.",
-    essential: "Esencial",
-    discretionary: "Discrecional",
-    tithing: "Diezmo",
-    essentialHint: "Marca qué motivos son esenciales en Ajustes → Motivos.",
+    essentialHint: "Es importante lo que marcas con «Fue importante» al registrar un gasto.",
     projectedNet: "Balance proyectado",
     dayOf: (d: number, total: number) => `Día ${d} de ${total}`,
     savingsRate: "Tasa de ahorro",
@@ -346,11 +367,29 @@ export const es = {
       "Cuánto te dura: dinero disponible ÷ gasto promedio mensual.",
       "Préstamos: los pagos se aplican primero a lo más antiguo.",
     ],
-    thresholds: "Umbrales (src/domain/healthRules.ts)",
+    thresholds: "Cuándo te avisamos",
+    thresholdsList: (u: {
+      pace: { warn: number; bad: number; days: number };
+      runway: { warn: number; bad: number };
+      savings: number;
+      income: { stable: number; volatile: number; months: number };
+      discretionary: number;
+      lent: number;
+      loanDays: number;
+    }) => [
+      `Ritmo de gasto: atención si vas ${u.pace.warn}% o más por encima de tu promedio, alerta desde ${u.pace.bad}%. Se revisa a partir del día ${u.pace.days} del mes.`,
+      `Balance proyectado: alerta si el mes cerraría en negativo.`,
+      `Tasa de ahorro: atención si ahorras menos del ${u.savings}% de lo que te entra, alerta si gastas más de lo que te entra.`,
+      `Cuánto te dura el dinero: atención con menos de ${u.runway.warn} ${u.runway.warn === 1 ? "mes" : "meses"}, alerta con menos de ${u.runway.bad} ${u.runway.bad === 1 ? "mes" : "meses"}.`,
+      `Ingresos: son estables si varían ${u.income.stable}% o menos, y varían mucho desde ${u.income.volatile}%. Se revisan con ${u.income.months} meses completos.`,
+      `Gasto no importante: atención si pasa del ${u.discretionary}% de lo que gastas.`,
+      `Dinero prestado: atención desde el ${u.lent}% de tu dinero, o si alguien te debe desde hace ${u.loanDays} días o más.`,
+    ],
   },
   backup: {
     title: "Copia de seguridad",
-    why: "Tus datos solo viven en este teléfono. Guarda una copia (en Drive, WhatsApp o donde quieras) para no perderlos si cambias o pierdes el teléfono.",
+    why: "Tus datos solo viven en este dispositivo. Guarda una copia (en Drive, WhatsApp o donde quieras) para no perderlos si lo cambias o se daña.",
+    menuHint: "Guardar, restaurar y exportar a CSV",
     save: "Guardar copia",
     csv: {
       export: "Exportar movimientos (CSV)",
@@ -362,13 +401,13 @@ export const es = {
       toAccount: "Cuenta destino",
       person: "Persona",
       reason: "Motivo",
-      note: "Nota",
+      essential: "Importante",
       tithe: "Diezmo",
       yes: "Sí",
     },
     import: "Restaurar desde una copia",
     importConfirm: (date: string) =>
-      `Esto reemplaza TODOS los datos de este teléfono con la copia del ${date}. ¿Continuar?`,
+      `Esto reemplaza TODOS los datos de este dispositivo con la copia del ${date}. ¿Continuar?`,
     imported: "Copia restaurada",
     invalid: "Ese archivo no es una copia válida de Balance.",
     newer: "Esa copia es de una versión más nueva de la app. Actualiza la app e inténtalo de nuevo.",
@@ -376,30 +415,31 @@ export const es = {
     last: (when: string) => `Última copia: ${when}`,
     never: "Aún no has guardado ninguna copia.",
     later: "Recordar mañana",
-    saveShort: "Guardar",
+    /** Card that saves a copy when tapped. */
     reminderShort: (days: number | null) =>
-      days === null ? "Sin copia de seguridad" : `Última copia hace ${days} días`,
+      days === null ? "Guarda tu primera copia de seguridad" : `Guarda una copia: la última fue hace ${days} días`,
     storage: "Almacenamiento",
     storagePersisted: "Protegido: el navegador no borrará tus datos para liberar espacio.",
     storageNotPersisted:
-      "Sin protección: si el teléfono se queda sin espacio, el navegador podría borrar los datos. Instalar la app suele activarla.",
+      "Sin protección: si el dispositivo se queda sin espacio, el navegador podría borrar los datos. Instalar la app suele activarla.",
     storageRequest: "Proteger almacenamiento",
+    storageShort: {
+      persisted: "Protegido",
+      "not-persisted": "Sin protección",
+      unsupported: "Sin información",
+    },
     storageUnknown: "Este navegador no informa si el almacenamiento está protegido.",
   },
   settings: {
     title: "Ajustes",
     tithing: "Diezmo",
+    movementsHere: (n: number) =>
+      n === 1 ? "1 movimiento en este dispositivo" : `${n} movimientos en este dispositivo`,
     tithingHint: "Pendiente e historial",
-    reasons: "Motivos",
-    reasonsHint: "Agregar, ordenar y marcar esenciales",
     people: "Personas",
     peopleHint: "Agregar, editar, saldo inicial y archivar",
     accounts: "Cuentas",
     accountsHint: "Agregar, editar, ordenar y archivar",
-    theme: "Tema",
-    themeSystem: "Sistema",
-    themeLight: "Claro",
-    themeDark: "Oscuro",
     currency: "Moneda",
     currencyHint: "Solo cambia el símbolo; los montos siguen siendo enteros.",
     data: "Datos de prueba",
@@ -410,7 +450,7 @@ export const es = {
       "Esto reemplaza todos tus movimientos por datos de ejemplo. ¿Continuar?",
     resetAll: "Borrar todo",
     resetAllConfirm:
-      "Se borrarán todas las cuentas, personas, motivos y movimientos. No se puede deshacer. ¿Continuar?",
+      "Se borrarán todas las cuentas, personas y movimientos. No se puede deshacer. ¿Continuar?",
     done: "Listo",
   },
   common: {
@@ -420,6 +460,7 @@ export const es = {
     confirm: "Confirmar",
     undo: "Deshacer",
     back: "Volver",
+    close: "Cerrar",
     hidden: "••••",
   },
   errors: {
@@ -428,38 +469,12 @@ export const es = {
     toAccountRequired: "Elige la cuenta destino.",
     sameAccount: "Las cuentas de origen y destino deben ser distintas.",
     personRequired: "Elige una persona.",
-    reasonRequired: "Elige un motivo.",
-    reasonWrongGroup: "Ese motivo no aplica a este tipo de movimiento.",
     directionRequired: "Indica la dirección.",
     unexpectedAccount: "Este movimiento no usa cuentas.",
   },
   seed: {
     accounts: ["Nu", "Nequi", "Efectivo"],
     people: ["Mamá", "Papá", "Hermano"],
-    reasons: {
-      income: [
-        { name: "Trabajo" },
-        { name: "Regalo" },
-        { name: "Reembolso" },
-        { name: "Otro" },
-      ],
-      expense: [
-        { name: "Compra deseada", essential: false },
-        { name: "Suscripción", essential: false },
-        { name: "Regalo", essential: false },
-        { name: "Diezmo", essential: false, role: "tithing" },
-        { name: "Comida", essential: true },
-        { name: "Transporte", essential: true },
-        { name: "Comisión bancaria", essential: false, role: "fee" },
-        { name: "Otro", essential: false },
-      ],
-      loan: [
-        { name: "Comida" },
-        { name: "Compra de regalo" },
-        { name: "Emergencia" },
-        { name: "Otro" },
-      ],
-    },
   },
 } as const;
 

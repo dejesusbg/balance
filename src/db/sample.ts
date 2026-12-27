@@ -1,14 +1,7 @@
 // Deterministic sample data (about 6 months) for trying the app.
 
 import { movementEffect } from "@/domain/ledger";
-import type {
-  Account,
-  ID,
-  Movement,
-  Person,
-  Reason,
-  ReasonGroup,
-} from "@/domain/types";
+import type { Account, Movement, Person } from "@/domain/types";
 import type { MovementDraft } from "@/domain/validate";
 import { newId } from "./seed";
 
@@ -24,23 +17,15 @@ function rng(seed: number) {
 export function generateSampleMovements(opts: {
   accounts: Account[];
   people: Person[];
-  reasons: Reason[];
   now: number;
   months?: number;
   seed?: number;
 }): Movement[] {
-  const { accounts, people, reasons, now } = opts;
+  const { accounts, people, now } = opts;
   const r = rng(opts.seed ?? 7);
   const between = (lo: number, hi: number) =>
     Math.round((lo + r() * (hi - lo)) / 500) * 500;
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
-
-  const active = (g: ReasonGroup) =>
-    reasons.filter((x) => x.group === g && !x.archived);
-  // Prefer the seeded reason with that name/role, fall back to any in the group.
-  const reason = (g: ReasonGroup, match: string | Reason["role"]): ID =>
-    (active(g).find((x) => x.role === match || x.name === match) ??
-      pick(active(g))).id;
 
   const [main, wallet, cash] = [
     accounts[0],
@@ -83,7 +68,6 @@ export function generateSampleMovements(opts: {
         amount,
         date,
         accountId: isGift ? wallet.id : main.id,
-        reasonId: reason("income", isGift ? "Regalo" : "Trabajo"),
         tithe: !isGift,
         note: isGift ? "Regalo" : pick(["Proyecto web", "Tarea", "Clases", "Freelance"]),
       });
@@ -93,7 +77,7 @@ export function generateSampleMovements(opts: {
           amount: Math.round(amount * 0.1),
           date: date + 3_600_000,
           accountId: main.id,
-          reasonId: reason("expense", "tithing"),
+          purpose: "tithing",
           note: "",
         });
       }
@@ -106,8 +90,13 @@ export function generateSampleMovements(opts: {
         amount: between(6_000, 32_000),
         date: at(13),
         accountId: pick([wallet.id, cash.id, main.id]),
-        reasonId: reason("expense", "Comida"),
-        note: pick(["Almuerzo", "Mecato", "Café", "Mercado", ""]),
+        ...pick([
+          { note: "Almuerzo", essential: true },
+          { note: "Mercado", essential: true },
+          { note: "", essential: true },
+          { note: "Mecato" },
+          { note: "Café" },
+        ]),
       });
     }
 
@@ -118,7 +107,7 @@ export function generateSampleMovements(opts: {
         amount: between(2_500, 12_000),
         date: at(8),
         accountId: pick([wallet.id, cash.id]),
-        reasonId: reason("expense", "Transporte"),
+        essential: true,
         note: pick(["Bus", "Taxi", "Metro", ""]),
       });
     }
@@ -131,7 +120,6 @@ export function generateSampleMovements(opts: {
         amount: 26_900,
         date: at(7),
         accountId: main.id,
-        reasonId: reason("expense", "Suscripción"),
         note: "Spotify",
       });
     }
@@ -141,7 +129,6 @@ export function generateSampleMovements(opts: {
         amount: 44_900,
         date: at(7),
         accountId: main.id,
-        reasonId: reason("expense", "Suscripción"),
         note: "Netflix",
       });
     }
@@ -153,7 +140,6 @@ export function generateSampleMovements(opts: {
         amount: between(40_000, 260_000),
         date: at(18),
         accountId: main.id,
-        reasonId: reason("expense", "Compra deseada"),
         note: pick(["Audífonos", "Ropa", "Libro", "Juego"]),
       });
     }
@@ -176,8 +162,6 @@ export function generateSampleMovements(opts: {
       const p = pick(people);
       const balance = owed.get(p.id) ?? 0;
       const kind = r();
-      const loanReason = () =>
-        reason("loan", pick(["Comida", "Compra de regalo", "Emergencia"]));
       if (balance > 0 && kind < 0.35) {
         push({
           type: "repayment",
@@ -224,8 +208,7 @@ export function generateSampleMovements(opts: {
           date: at(15),
           accountId: pick([wallet.id, cash.id, main.id]),
           personId: p.id,
-          reasonId: loanReason(),
-          note: "",
+          note: pick(["Almuerzo", "Un regalo", "Una emergencia", ""]),
         });
       } else {
         push({
@@ -234,8 +217,7 @@ export function generateSampleMovements(opts: {
           date: at(17),
           accountId: cash.id,
           personId: p.id,
-          reasonId: reason("loan", "Emergencia"),
-          note: "",
+          note: "Una emergencia",
         });
       }
     }

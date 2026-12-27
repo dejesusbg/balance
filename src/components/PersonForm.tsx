@@ -48,7 +48,7 @@ function PersonForm({ person, onDone }: { person?: Person; onDone: () => void })
         e.preventDefault();
         submit();
       }}
-      style={{ display: "flex", flexDirection: "column", gap: "var(--space-20)" }}
+      style={{ display: "flex", flexDirection: "column", gap: "var(--space-32)" }}
     >
       <Field label={t.people.name} htmlFor="person-name">
         <input
@@ -82,7 +82,7 @@ function PersonForm({ person, onDone }: { person?: Person; onDone: () => void })
           onChange={(e) => setAmount(parseAmount(e.target.value))}
           aria-describedby="person-opening-hint"
         />
-        <span id="person-opening-hint" className="muted" style={{ fontSize: "var(--fs-body-sm)" }}>
+        <span id="person-opening-hint" className="muted" style={{ font: "var(--fw-regular) 15px/21px var(--font-sans)" }}>
           {t.people.openingHint}
         </span>
       </Field>

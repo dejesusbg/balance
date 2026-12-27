@@ -1,30 +1,31 @@
 "use client";
 
-import { ArrowLeftRight, ChevronLeft, Minus, Plus, Trash2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ChevronLeft, Pencil, Trash2, Wallet, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteMovement, saveMovement, undo, ValidationFailed, type MovementInput } from "@/db/repo";
-import { accountBalanceAt, previewPersonBalance } from "@/domain/ledger";
-import { rankReasons } from "@/domain/query";
+import { accountBalanceAt, accountBalances, previewPersonBalance } from "@/domain/ledger";
 import {
   entryOf,
   hasMethod,
   OPTIONS_BY_SIDE,
-  SIDES,
   sideOf,
   toMovementShape,
   type EntryOption,
   type PaymentMethod,
   type Side,
 } from "@/domain/entry";
-import { titheOf } from "@/domain/tithing";
-import { REASON_GROUP_BY_TYPE, type ID } from "@/domain/types";
+import { parseAmount } from "@/domain/money";
+import { isTithe, titheOf } from "@/domain/tithing";
+import type { ID } from "@/domain/types";
 import { t } from "@/i18n";
-import { fromLocalInput, toLocalInput } from "@/lib/dates";
+import { formatRowDate } from "@/lib/dates";
 import { useAppData, type AppData } from "../AppData";
 import { useFeedback } from "../Feedback";
-import { Button, ChipGroup, Field, IconButton, inputClass, Toggle } from "../ui";
-import { Keypad } from "../ui/Keypad";
-import { Segmented } from "../ui/Segmented";
+import { Button, ChipGroup, ChoiceCards, Field, IconButton, inputClass, Toggle } from "../ui";
+import { AmountStep } from "./AmountStep";
+import { FlowBar } from "./FlowBar";
+import { PersonPicker } from "./PersonPicker";
+import { revealChosen } from "./revealChosen";
 import styles from "./QuickAdd.module.css";
 
 interface FormState {
@@ -37,15 +38,17 @@ interface FormState {
   accountId?: ID;
   toAccountId?: ID;
   personId?: ID;
-  reasonId?: ID;
+  /** "Motivo", in the user's own words. */
   note: string;
-  /** null = "now" at save time. */
-  date: number | null;
   fee: number;
   /** Payment of a debt from before the app. */
   priorDebt: boolean;
   /** Income: "Añadir al diezmo". */
   tithe: boolean;
+  /** Expense: "Fue importante". */
+  essential: boolean;
+  /** Expense: "Es diezmo". */
+  isTithe: boolean;
 }
 
 export type QuickAddPreset = Partial<FormState>;
@@ -53,7 +56,6 @@ export type QuickAddPreset = Partial<FormState>;
 /** Read at save time (event handlers), never during render. */
 const currentTime = () => Date.now();
 
-const SIDE_ICON = { in: Plus, out: Minus, move: ArrowLeftRight } as const;
 const PERSON_OPTIONS: EntryOption[] = ["borrow", "repaidMe", "forgivenMe", "lend", "iPaid", "iForgave"];
 
 function initialState(data: AppData, editId?: ID, preset?: QuickAddPreset): FormState {
@@ -70,12 +72,12 @@ function initialState(data: AppData, editId?: ID, preset?: QuickAddPreset): Form
       accountId: editing.accountId,
       toAccountId: editing.toAccountId,
       personId: editing.personId,
-      reasonId: editing.reasonId,
       note: editing.note,
-      date: editing.date,
       fee,
       priorDebt: Boolean(editing.priorDebt),
       tithe: Boolean(editing.tithe),
+      essential: Boolean(editing.essential),
+      isTithe: isTithe(editing),
     };
   }
   const active = data.accounts.filter((a) => !a.archived);
@@ -84,20 +86,29 @@ function initialState(data: AppData, editId?: ID, preset?: QuickAddPreset): Form
     active.find((a) => a.id === last.accountId)?.id ?? active[0]?.id;
   // Start on the last everyday option (never on Ajuste).
   const lastOption = last.type && last.type !== "adjustment" ? entryOf({ type: last.type }).option : "expense";
-  return {
+  const state: FormState = {
     option: lastOption,
     method: "money",
     amount: 0,
     accountId,
-    toAccountId: active.find((a) => a.id !== accountId)?.id,
     note: "",
-    date: null,
     fee: 0,
     priorDebt: false,
     // Remember the last choice; tithing is on until the user says otherwise.
     tithe: last.tithe ?? true,
+    essential: false,
+    isTithe: false,
     ...preset,
   };
+  // The preset may bring its own accounts: a transfer needs two different
+  // ones, so the side it didn't choose gives way.
+  const otherThan = (id?: ID) => active.find((a) => a.id !== id)?.id;
+  if (state.toAccountId && state.toAccountId === state.accountId && !preset?.accountId) {
+    state.accountId = otherThan(state.toAccountId);
+  } else if (!state.toAccountId || state.toAccountId === state.accountId) {
+    state.toAccountId = otherThan(state.accountId);
+  }
+  return state;
 }
 
 export function QuickAddForm({
@@ -112,8 +123,10 @@ export function QuickAddForm({
   const data = useAppData()!;
   const { toast, confirm } = useFeedback();
   const [s, setS] = useState<FormState>(() => initialState(data, editId, preset));
-  // "Now" as of opening the sheet; the saved date is taken at save time.
-  const [openedAt] = useState(() => Date.now());
+  const [editing] = useState(() => (editId ? data.movements.find((m) => m.id === editId) : undefined));
+  // The date is when it's registered: now, or then if it already was. It's
+  // shown but can't be changed; a new one is stamped when saving.
+  const [date] = useState(() => editing?.date ?? Date.now());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Step 1: what happened + amount (keypad). Step 2: details (no keypad).
@@ -133,9 +146,6 @@ export function QuickAddForm({
   const changeOption = (option: EntryOption) => {
     if (option === s.option) return;
     const patch: Partial<FormState> = { option, method: "money" };
-    // Keep the reason only if it belongs to the new option's group.
-    const next = toMovementShape({ option, method: "money" }).type;
-    if (!rankReasons(data.reasons, [], next).some((r) => r.id === s.reasonId)) patch.reasonId = undefined;
     if (option === "transfer" && s.toAccountId === s.accountId) {
       patch.toAccountId = data.accounts.find((a) => !a.archived && a.id !== s.accountId)?.id;
     }
@@ -147,12 +157,8 @@ export function QuickAddForm({
     (a) => !a.archived || a.id === s.accountId || a.id === s.toAccountId,
   );
   const activePeople = data.people.filter((p) => !p.archived || p.id === s.personId);
-  const reasons = useMemo(() => {
-    const ranked = rankReasons(data.reasons, data.movements, type);
-    // Keep an archived reason visible when editing a movement that uses it.
-    const current = s.reasonId ? data.reasonById.get(s.reasonId) : undefined;
-    return current && !ranked.includes(current) && current.archived ? [...ranked, current] : ranked;
-  }, [data, type, s.reasonId]);
+  // The app records a transfer's fee itself, so it can't be a tithe.
+  const isFee = editing?.purpose === "fee";
 
   const isAdjustment = s.option === "adjustment";
   const needsPerson = PERSON_OPTIONS.includes(s.option);
@@ -160,6 +166,11 @@ export function QuickAddForm({
   // In-kind payments and forgiveness don't touch accounts.
   const usesAccount = type !== "settlement";
   const canBePriorDebt = hasMethod(s.option);
+
+  const balances = useMemo(
+    () => accountBalances(data.accounts, data.movements),
+    [data.accounts, data.movements],
+  );
 
   // Show how the person's balance changes, and warn when a repayment
   // overshoots the recorded debt (usually an unrecorded older debt).
@@ -171,7 +182,7 @@ export function QuickAddForm({
       ...shape,
       id: editId ?? "draft",
       amount: s.amount,
-      date: s.date ?? openedAt,
+      date,
       accountId: s.accountId,
       personId: s.personId,
       priorDebt: canBePriorDebt && s.priorDebt,
@@ -180,7 +191,7 @@ export function QuickAddForm({
       updatedAt: 0,
     };
     return { name: person.name, ...previewPersonBalance(person, data.movements, draft, editId) };
-  }, [needsPerson, canBePriorDebt, shape, s, data, editId, openedAt]);
+  }, [needsPerson, canBePriorDebt, shape, s, data, editId, date]);
 
   // Adjustment: compare the typed real balance with what the app computes.
   const adjustment = useMemo(() => {
@@ -188,23 +199,35 @@ export function QuickAddForm({
     const account = data.accountById.get(s.accountId);
     if (!account) return null;
     const others = data.movements.filter((m) => m.id !== editId);
-    const current = accountBalanceAt(account, others, s.date ?? openedAt);
+    const current = accountBalanceAt(account, others, date);
     return { current, delta: s.amount - current };
-  }, [isAdjustment, s.accountId, s.amount, s.date, data, editId, openedAt]);
+  }, [isAdjustment, s.accountId, s.amount, data, editId, date]);
+
+  // Step 2 opens with the keyboard on its fields, and with every selected
+  // card, person or chip in view even if its row has to scroll.
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fields = fieldsRef.current;
+    if (!fields) return;
+    // In edit mode the dialog opens after this effect; it honors autofocus.
+    fields.setAttribute("autofocus", "");
+    fields.focus({ preventScroll: true });
+    return revealChosen(fields);
+  }, [step]);
 
   async function save() {
-    const date = s.date ?? currentTime();
     const input: MovementInput = {
       ...shape,
       amount: isAdjustment ? (adjustment?.delta ?? 0) : s.amount,
-      date,
+      date: editing?.date ?? currentTime(),
       accountId: usesAccount ? s.accountId : undefined,
       toAccountId: type === "transfer" ? s.toAccountId : undefined,
       personId: needsPerson ? s.personId : undefined,
-      reasonId: s.reasonId,
       targetBalance: isAdjustment ? s.amount : undefined,
       priorDebt: canBePriorDebt && s.priorDebt,
       tithe: type === "income" && s.tithe,
+      essential: s.essential,
+      purpose: isFee ? "fee" : s.isTithe ? "tithing" : undefined,
       note: s.note,
       fee: type === "transfer" ? s.fee : 0,
     };
@@ -237,7 +260,12 @@ export function QuickAddForm({
     toast(t.quickAdd.deleted, { onUndo: () => undo(token) });
   }
 
-  const accountOptions = activeAccounts.map((a) => ({ value: a.id, label: a.name }));
+  const accountOptions = activeAccounts.map((a) => ({
+    value: a.id,
+    title: a.name,
+    sub: data.fmt(balances.get(a.id) ?? 0),
+    icon: Wallet,
+  }));
   const signed = !isAdjustment && s.amount > 0 && side !== "move" ? (side === "in" ? "+" : "−") : "";
   const amountText = `${signed}${data.fmt(s.amount, { reveal: true })}`;
   const canContinue = isAdjustment || s.amount > 0;
@@ -245,48 +273,20 @@ export function QuickAddForm({
 
   if (step === 1) {
     return (
-      <div className={styles.form}>
-        <header className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
-          <IconButton icon={X} label={t.quickAdd.close} onClick={onDone} size={40} />
-        </header>
-        <div className={styles.stepOne}>
-          <Segmented
-            label={t.side.label}
-            options={SIDES.map((v) => ({ value: v, label: t.side[v], icon: SIDE_ICON[v] }))}
-            value={side}
-            onChange={changeSide}
-          />
-          <ChipGroup
-            label={t.side[side]}
-            options={OPTIONS_BY_SIDE[side].map((o) => ({ value: o, label: t.entryOption[o] }))}
-            value={s.option}
-            onChange={changeOption}
-          />
-          <div className={styles.amountBlock}>
-            <div className={styles.amountLabel}>
-              {isAdjustment ? t.quickAdd.realBalance : t.quickAdd.amount}
-            </div>
-            <output
-              className={`${styles.amount} ${s.amount === 0 ? styles.amountZero : side === "in" ? "money-in" : ""}`}
-              aria-live="polite"
-            >
-              {amountText}
-            </output>
-          </div>
-        </div>
-        <div className={styles.keypadArea}>
-          <Keypad
-            onChange={(update) => {
-              setError(null);
-              setS((prev) => ({ ...prev, amount: update(prev.amount) }));
-            }}
-            onNext={() => setStep(2)}
-            nextDisabled={!canContinue}
-            nextLabel={t.quickAdd.next}
-          />
-        </div>
-      </div>
+      <AmountStep
+        title={title}
+        option={s.option}
+        onSide={changeSide}
+        onOption={changeOption}
+        amountText={amountText}
+        onAmount={(update) => {
+          setError(null);
+          setS((prev) => ({ ...prev, amount: update(prev.amount) }));
+        }}
+        canContinue={canContinue}
+        onNext={() => setStep(2)}
+        onClose={onDone}
+      />
     );
   }
 
@@ -298,80 +298,33 @@ export function QuickAddForm({
         save();
       }}
     >
-      <header className={styles.header}>
-        <IconButton icon={ChevronLeft} label={t.quickAdd.backToAmount} onClick={() => setStep(1)} size={40} />
+      <FlowBar
+        title={title}
+        left={
+          <IconButton icon={ChevronLeft} iconSize={34} label={t.quickAdd.backToAmount} onClick={() => setStep(1)} />
+        }
+        right={<IconButton icon={X} iconSize={30} label={t.quickAdd.close} onClick={onDone} />}
+      />
+
+      <div ref={fieldsRef} tabIndex={-1} className={styles.scroll}>
         {/* Tapping the summary also goes back to change the amount or option. */}
         <button type="button" className={styles.summary} onClick={() => setStep(1)}>
-          <span>{t.entryOption[s.option]}</span>
+          <span className={styles.label}>{t.entryOption[s.option]}</span>
           <strong className={`money ${side === "in" ? "money-in" : ""}`}>{amountText}</strong>
+          <Pencil size={20} aria-hidden />
         </button>
-        <IconButton icon={X} label={t.quickAdd.close} onClick={onDone} size={40} />
-      </header>
 
-      <div className={styles.scroll}>
         {needsPerson && (
           <Field label={t.quickAdd.person}>
             {activePeople.length ? (
-              <ChipGroup
-                label={t.quickAdd.person}
-                options={activePeople.map((p) => ({ value: p.id, label: p.name }))}
+              <PersonPicker
+                people={activePeople}
                 value={s.personId}
                 onChange={(personId) => set({ personId })}
               />
             ) : (
-              <p className={styles.empty}>{t.quickAdd.noPeople}</p>
+              <p className={styles.help}>{t.quickAdd.noPeople}</p>
             )}
-          </Field>
-        )}
-
-        {hasMethod(s.option) && (
-          <Field label={t.paymentMethod.label}>
-            <ChipGroup
-              label={t.paymentMethod.label}
-              options={(["money", "goods"] as const).map((m) => ({ value: m, label: t.paymentMethod[m] }))}
-              value={s.method}
-              onChange={(method) => set({ method })}
-            />
-            {s.method === "goods" && <span className={styles.empty}>{t.paymentMethod.goodsHint}</span>}
-          </Field>
-        )}
-
-        {isForgiveness && <p className={styles.empty}>{t.forgivenHint}</p>}
-
-        {usesAccount && (
-          <Field label={type === "transfer" ? t.quickAdd.fromAccount : t.quickAdd.account}>
-              <ChipGroup
-                label={t.quickAdd.account}
-                options={accountOptions}
-                value={s.accountId}
-                onChange={(accountId) =>
-                  set({
-                    accountId,
-                    ...(s.toAccountId === accountId
-                      ? { toAccountId: activeAccounts.find((a) => a.id !== accountId)?.id }
-                      : {}),
-                  })
-                }
-              />
-          </Field>
-        )}
-
-        {adjustment && (
-          <div className={styles.hint}>
-            {t.quickAdd.currentBalance}: {data.fmt(adjustment.current, { reveal: true })} ·{" "}
-            {t.quickAdd.difference}:{" "}
-            <strong>{data.fmt(adjustment.delta, { signed: true, reveal: true })}</strong>
-          </div>
-        )}
-
-        {type === "transfer" && (
-          <Field label={t.quickAdd.toAccount}>
-            <ChipGroup
-              label={t.quickAdd.toAccount}
-              options={accountOptions.filter((o) => o.value !== s.accountId)}
-              value={s.toAccountId}
-              onChange={(toAccountId) => set({ toAccountId })}
-            />
           </Field>
         )}
 
@@ -396,20 +349,79 @@ export function QuickAddForm({
           />
         )}
 
-        {REASON_GROUP_BY_TYPE[type] && (
-          <Field label={t.quickAdd.reason}>
-            {reasons.length ? (
-              <ChipGroup
-                label={t.quickAdd.reason}
-                wrap
-                options={reasons.map((r) => ({ value: r.id, label: r.name }))}
-                value={s.reasonId}
-                onChange={(reasonId) => set({ reasonId })}
-              />
-            ) : (
-              <p className={styles.empty}>{t.quickAdd.noReasons}</p>
-            )}
+        {hasMethod(s.option) && (
+          <Field label={t.paymentMethod.label}>
+            <ChipGroup
+              label={t.paymentMethod.label}
+              options={(["money", "goods"] as const).map((m) => ({ value: m, label: t.paymentMethod[m] }))}
+              value={s.method}
+              onChange={(method) => set({ method })}
+            />
+            {s.method === "goods" && <span className={styles.help}>{t.paymentMethod.goodsHint}</span>}
           </Field>
+        )}
+
+        {isForgiveness && <p className={styles.help}>{t.forgivenHint}</p>}
+
+        {usesAccount && (
+          <div className={styles.cards}>
+            <Field label={type === "transfer" ? t.quickAdd.fromAccount : t.quickAdd.account}>
+              <ChoiceCards
+                label={type === "transfer" ? t.quickAdd.fromAccount : t.quickAdd.account}
+                options={accountOptions}
+                value={s.accountId}
+                onChange={(accountId) =>
+                  set({
+                    accountId,
+                    ...(s.toAccountId === accountId
+                      ? { toAccountId: activeAccounts.find((a) => a.id !== accountId)?.id }
+                      : {}),
+                  })
+                }
+              />
+            </Field>
+          </div>
+        )}
+
+        {adjustment && (
+          <div className={styles.hint}>
+            {t.quickAdd.currentBalance}: {data.fmt(adjustment.current, { reveal: true })} ·{" "}
+            {t.quickAdd.difference}:{" "}
+            <strong>{data.fmt(adjustment.delta, { signed: true, reveal: true })}</strong>
+          </div>
+        )}
+
+        {type === "transfer" && (
+          <div className={styles.cards}>
+            <Field label={t.quickAdd.toAccount}>
+              <ChoiceCards
+                label={t.quickAdd.toAccount}
+                options={accountOptions.filter((o) => o.value !== s.accountId)}
+                value={s.toAccountId}
+                onChange={(toAccountId) => set({ toAccountId })}
+              />
+            </Field>
+          </div>
+        )}
+
+        {type === "expense" && (
+          <div className={styles.checks}>
+            <Toggle
+              checked={s.essential && !s.isTithe}
+              disabled={s.isTithe}
+              onChange={(essential) => set({ essential })}
+              title={t.quickAdd.essential}
+              hint={t.quickAdd.essentialHint}
+            />
+            {!isFee && (
+              <Toggle
+                checked={s.isTithe}
+                onChange={(isTithe) => set({ isTithe })}
+                title={t.quickAdd.isTithe}
+                hint={t.quickAdd.isTitheHint}
+              />
+            )}
+          </div>
         )}
 
         {type === "income" && (
@@ -422,17 +434,18 @@ export function QuickAddForm({
         )}
 
         {type === "transfer" && (
-          <Field label={`${t.quickAdd.fee} (${data.fmt(s.fee, { reveal: true })})`} htmlFor="qa-fee">
+          <Field label={t.quickAdd.fee} htmlFor="qa-fee">
             <input
               id="qa-fee"
               inputMode="numeric"
+              autoComplete="off"
               className={inputClass}
-              value={s.fee || ""}
-              placeholder="0"
-              onChange={(e) => set({ fee: Number(e.target.value.replace(/\D/g, "")) || 0 })}
+              value={s.fee ? data.fmt(s.fee, { reveal: true }) : ""}
+              placeholder={data.fmt(0, { reveal: true })}
+              onChange={(e) => set({ fee: parseAmount(e.target.value) })}
               aria-describedby="qa-fee-hint"
             />
-            <span id="qa-fee-hint" className={styles.empty}>
+            <span id="qa-fee-hint" className={styles.help}>
               {t.quickAdd.feeHint}
             </span>
           </Field>
@@ -448,17 +461,12 @@ export function QuickAddForm({
             enterKeyHint="done"
           />
         </Field>
-        <Field label={t.quickAdd.date} htmlFor="qa-date">
-          <input
-            id="qa-date"
-            type="datetime-local"
-            className={inputClass}
-            value={toLocalInput(s.date ?? openedAt)}
-            onChange={(e) => e.target.value && set({ date: fromLocalInput(e.target.value) })}
-          />
-        </Field>
+        <div>
+          <div className={styles.label}>{t.quickAdd.date}</div>
+          <div className={styles.date}>{formatRowDate(date)}</div>
+        </div>
         {editId && (
-          <Button variant="danger" size="md" icon={Trash2} onClick={remove}>
+          <Button variant="danger" full icon={Trash2} onClick={remove}>
             {t.quickAdd.delete}
           </Button>
         )}

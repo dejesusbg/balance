@@ -12,9 +12,6 @@ export const useAccounts = () =>
 export const usePeople = () =>
   useLiveQuery(() => getDB().people.orderBy("order").toArray());
 
-export const useReasons = () =>
-  useLiveQuery(() => getDB().reasons.orderBy("order").toArray());
-
 /** All movements, newest first. */
 export const useMovements = () =>
   useLiveQuery(() => getDB().movements.orderBy("date").reverse().toArray());

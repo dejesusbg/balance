@@ -1,52 +1,38 @@
 /* Chart series colors, validated with the dataviz palette script
-   (CVD + contrast) against each theme's surface. Text never uses them. */
+   (CVD + contrast) against white. Text never uses them. */
 .figure,
 .section {
   --series-in: #820ad1;
   --series-out: #eb6834;
   --series-neutral: #787878;
 }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .figure,
-  :root:where(:not([data-theme="light"])) .section {
-    --series-in: #a359d6;
-    --series-out: #d95926;
-    --series-neutral: #8c8495;
-  }
-}
-:root[data-theme="dark"] .figure,
-:root[data-theme="dark"] .section {
-  --series-in: #a359d6;
-  --series-out: #d95926;
-  --series-neutral: #8c8495;
-}
 
 /* ---- Monthly chart ---- */
 .figure {
-  margin: 0;
+  margin: var(--space-20) 0 0;
 }
 
 .legend {
   display: flex;
-  gap: var(--space-16);
-  margin-bottom: var(--space-8);
+  gap: var(--space-20);
+  margin-bottom: var(--space-16);
   font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
   color: var(--text-secondary);
 }
 
 .legend span,
 .tooltip span {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-8);
 }
 
 .swatchIn,
 .swatchOut {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-xs);
   background: var(--series-in);
 }
 
@@ -61,7 +47,6 @@
 .svg {
   display: block;
   width: 100%;
-  height: auto;
   overflow: visible;
 }
 
@@ -71,8 +56,9 @@
 }
 
 .tick {
-  fill: var(--text-tertiary);
-  font: var(--fw-regular) 11px var(--font-sans);
+  fill: var(--text-secondary);
+  font: var(--fw-regular) var(--fs-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .barIn {
@@ -83,9 +69,14 @@
   fill: var(--series-out);
 }
 
-.active .barIn,
-.active .barOut {
-  opacity: 0.8;
+.barIn,
+.barOut {
+  transition: opacity var(--dur-fast);
+}
+
+.dimmed .barIn,
+.dimmed .barOut {
+  opacity: 0.4;
 }
 
 .hit {
@@ -93,56 +84,93 @@
   cursor: pointer;
 }
 
+/* Follows the month but never leaves the chart */
 .tooltip {
+  --half: 104px;
   position: absolute;
   top: 0;
+  left: clamp(var(--half), var(--x), calc(100% - var(--half)));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-sm);
+  gap: var(--space-4);
+  min-width: calc(2 * var(--half));
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-md);
   background: var(--surface-card);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.16), inset 0 0 0 1px var(--border-subtle);
-  color: var(--text-primary);
-  font: var(--fw-regular) var(--fs-caption) / var(--lh-caption) var(--font-sans);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.16);
+  color: var(--text-secondary);
+  font: var(--fw-regular) var(--fs-caption) / 18px var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
   z-index: 2;
 }
 
 .tooltip strong {
+  color: var(--text-primary);
+  font: var(--fw-semibold) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+}
+
+.tooltip b {
+  margin-left: auto;
+  padding-left: var(--space-16);
+  color: var(--text-primary);
   font-weight: var(--fw-semibold);
+}
+
+.tooltip .tooltipNet {
+  margin-top: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--divider);
 }
 
 .table {
   width: 100%;
-  margin-top: var(--space-16);
+  margin-top: var(--space-24);
   border-collapse: collapse;
-  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  font: var(--fw-regular) var(--fs-body-sm) / 21px var(--font-sans);
 }
 
 .table th,
 .table td {
-  padding: var(--space-8) 0;
+  padding: var(--space-12) 0 var(--space-12) var(--space-8);
   border-bottom: 1px solid var(--divider);
   text-align: right;
 }
 
 .table th:first-child {
+  padding-left: 0;
   text-align: left;
-  font-weight: var(--fw-regular);
+  font-weight: var(--fw-medium);
 }
 
-.table thead th {
+.table thead th,
+.table thead th:first-child {
+  padding-top: 0;
   color: var(--text-secondary);
   font-weight: var(--fw-medium);
 }
 
-/* ---- Reason bars ---- */
+.table td:last-child {
+  font-weight: var(--fw-semibold);
+}
+
+/* Four money columns are tight on a phone */
+@media (max-width: 480px) {
+  .table {
+    font-size: var(--fs-caption);
+    letter-spacing: -0.01em;
+  }
+
+  .table tbody th:first-child {
+    font-size: var(--fs-body-sm);
+    letter-spacing: 0;
+  }
+}
+
+/* ---- Breakdown bars ---- */
 .section {
-  padding: var(--section-pad-y) var(--screen-gutter);
-  border-bottom: var(--border-card) solid var(--divider);
+  padding: var(--space-24) var(--screen-gutter) 0;
 }
 
 .sectionHead {
@@ -153,62 +181,74 @@
 }
 
 .total {
-  font: var(--fw-semibold) var(--fs-body-lg) / var(--lh-body-lg) var(--font-sans);
+  font: var(--fw-semibold) 17px/26px var(--font-sans);
 }
 
 .change {
   margin: var(--space-4) 0 0;
-  font-size: var(--fs-body-sm);
+  font: var(--fw-regular) var(--fs-body-sm) / 21px var(--font-sans);
   color: var(--text-secondary);
 }
 
 .rows {
   list-style: none;
-  margin: var(--space-12) calc(-1 * var(--screen-gutter)) 0;
+  margin: var(--space-8) calc(-1 * var(--screen-gutter)) 0;
   padding: 0;
+}
+
+.rows > li {
+  border-bottom: 1px solid var(--divider);
 }
 
 .row {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--space-12) var(--screen-gutter);
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16) var(--screen-gutter);
   color: var(--text-primary);
   text-decoration: none;
+  transition: background var(--dur-fast);
 }
 
 .row:active {
   background: var(--surface-sunken);
 }
 
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .rowHead {
   display: flex;
-  align-items: center;
-  gap: var(--space-8);
+  align-items: baseline;
+  gap: var(--space-16);
 }
 
 .rowName {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
+  overflow-wrap: anywhere;
+  font: var(--fw-medium) var(--fs-body-sm) / 21px var(--font-sans);
 }
 
 .rowAmount {
-  font: var(--fw-semibold) var(--fs-body) / var(--lh-body) var(--font-sans);
+  font: var(--fw-semibold) var(--fs-body-sm) / 21px var(--font-sans);
 }
 
 .chevron {
-  color: var(--text-tertiary);
-  flex: none;
+  color: var(--text-secondary);
 }
 
 .track {
   display: block;
   height: 8px;
-  border-radius: 0 4px 4px 0;
+  margin: var(--space-8) 0;
+  border-radius: var(--radius-xs);
+  background: var(--fill-neutral);
+  overflow: hidden;
 }
 
 .fill_in,
@@ -216,7 +256,7 @@
 .fill_neutral {
   display: block;
   height: 100%;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
   background: var(--series-in);
 }
 
@@ -229,6 +269,12 @@
 }
 
 .rowSub {
-  font: var(--fw-regular) var(--fs-caption) / var(--lh-caption) var(--font-sans);
+  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
   color: var(--text-secondary);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: color-mix(in srgb, var(--fill-neutral) 50%, var(--surface-page));
+  }
 }

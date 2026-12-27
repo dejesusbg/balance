@@ -16,7 +16,6 @@ export interface DebtLot {
   side: DebtSide;
   amount: Amount;
   remaining: Amount;
-  reasonId?: ID;
   /** True for lend/borrow lots (as opposed to opening balance or overpayment). */
   isLoan: boolean;
 }
@@ -64,20 +63,11 @@ export function debtLots(person: Person, movements: Movement[]): DebtLot[] {
         // counts as already settled.
         amount: isLoan ? Math.abs(eff.delta) : left,
         remaining: left,
-        reasonId: m.reasonId,
         isLoan,
       });
     }
   }
   return lots;
-}
-
-export interface ReasonDebt {
-  reasonId: ID | undefined;
-  /** Total lent (or borrowed) with this reason. */
-  amount: Amount;
-  /** How much of it is still open. */
-  open: Amount;
 }
 
 export interface PersonSummary {
@@ -101,10 +91,6 @@ export interface PersonSummary {
   /** Payments/settlements of debts from before the app (balance unchanged). */
   priorIn: Amount;
   priorOut: Amount;
-  /** Loans I made, by reason, with how much is still open (FIFO). */
-  lentByReason: ReasonDebt[];
-  /** Loans I received, by reason. */
-  borrowedByReason: ReasonDebt[];
   lots: DebtLot[];
 }
 
@@ -122,8 +108,6 @@ export function personSummary(person: Person, movements: Movement[]): PersonSumm
     forgivenOut: 0,
     priorIn: 0,
     priorOut: 0,
-    lentByReason: [],
-    borrowedByReason: [],
     lots: [],
   };
 
@@ -151,21 +135,7 @@ export function personSummary(person: Person, movements: Movement[]): PersonSumm
   }
 
   s.lots = debtLots(person, movements);
-  s.lentByReason = byReason(s.lots, "theyOwe");
-  s.borrowedByReason = byReason(s.lots, "iOwe");
   return s;
-}
-
-function byReason(lots: DebtLot[], side: DebtSide): ReasonDebt[] {
-  const map = new Map<ID | undefined, ReasonDebt>();
-  for (const lot of lots) {
-    if (!lot.isLoan || lot.side !== side) continue;
-    const r = map.get(lot.reasonId) ?? { reasonId: lot.reasonId, amount: 0, open: 0 };
-    r.amount += lot.amount;
-    r.open += lot.remaining;
-    map.set(lot.reasonId, r);
-  }
-  return [...map.values()].sort((a, b) => b.amount - a.amount);
 }
 
 export interface PersonRow {

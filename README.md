@@ -12,7 +12,7 @@
 </p>
 
 
-Balance keeps track of your money on your phone. Every movement gets a reason, and it all fits in a few taps. It's in Spanish and made
+Balance keeps track of your money on your phone. Logging a movement takes a few taps, and you can note why it happened. It's in Spanish and made
 for Colombian pesos.
 
 **[Open Balance](https://usebalance.netlify.app/)**. No account, no sign-up.
@@ -29,8 +29,8 @@ for Colombian pesos.
 ## What it tells you
 
 - How much you have, in each account.
-- Who owes you, who you owe, and why.
-- Where your money goes, by reason and month by month.
+- Who owes you, and who you owe.
+- Where your money goes: what was important, what wasn't, and month by month.
 - If you're doing well, in plain words: how fast you're spending, how long your money lasts, and old loans nobody has paid.
 - How much tithe (*diezmo*) you have pending, if you turn it on for an income.
 
@@ -41,7 +41,7 @@ for Colombian pesos.
 > My income comes and goes, my money is split between Nu, Nequi and cash, and some of it is lent to family. A list of balances told
 > me *where* the money was, never where it came from, where it went, or why.
 >
-> So every movement gets a reason, and every balance is calculated from those movements.
+> So every movement says what happened, and every balance is calculated from those movements.
 
 ## Get Balance
 
@@ -57,7 +57,7 @@ for Colombian pesos.
 
 1. **Tap +.**
 2. **Say who benefits.** **Recibo** if it's you, **Doy** if it's someone else, **Muevo** if your total doesn't change.
-3. **Type how much,** pick a reason, and tap **Guardar**.
+3. **Type how much,** say if it was important, add a *motivo* if you want, and tap **Guardar**.
 
 To look around first, go to **Ajustes → Datos de prueba → Cargar datos de ejemplo**. It fills the app with six months of made-up movements.
 It replaces what you have, so do it before you start.

@@ -9,7 +9,7 @@ const dayYearFmt = new Intl.DateTimeFormat(LOCALE, {
   month: "long",
   year: "numeric",
 });
-const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const shortFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 
 const startOfDay = (ts: number) => {
@@ -29,7 +29,8 @@ export function formatDayHeader(ts: number, now = Date.now()): string {
   return capitalize((sameYear ? dayFmt : dayYearFmt).format(ts));
 }
 
-export const formatTime = (ts: number) => timeFmt.format(ts);
+/** "22:55" */
+const formatTime = (ts: number) => timeFmt.format(ts);
 
 const longFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long" });
 const longYearFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric" });
@@ -40,21 +41,22 @@ export function formatLongDate(ts: number, now = Date.now()): string {
   return (sameYear ? longFmt : longYearFmt).format(ts);
 }
 
-/** "29 sept" — compact date for rows. */
-export const formatShortDate = (ts: number) => shortFmt.format(ts);
+/** "26 dic" — compact date for rows. */
+export const formatShortDate = (ts: number) => shortFmt.format(ts).replace(" de ", " ").replace(".", "");
 
-/** Epoch ms -> value for <input type="datetime-local">. */
-export function toLocalInput(ts: number): string {
-  const d = new Date(ts);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+/** "26 dic - 22:55" (adds the year when it isn't the current one). */
+export function formatRowDate(ts: number, now = Date.now()): string {
+  const year = new Date(ts).getFullYear();
+  const suffix = year === new Date(now).getFullYear() ? "" : ` ${year}`;
+  return `${formatShortDate(ts)}${suffix} - ${formatTime(ts)}`;
 }
 
-/** <input type="datetime-local"> value -> epoch ms (local time). */
-export const fromLocalInput = (v: string): number => new Date(v).getTime();
-
 /** Epoch ms -> value for <input type="date">. */
-export const toDateInput = (ts: number) => toLocalInput(ts).slice(0, 10);
+export function toDateInput(ts: number): string {
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 /** <input type="date"> value -> start (or end) of that local day. */
 export function fromDateInput(v: string, end = false): number {

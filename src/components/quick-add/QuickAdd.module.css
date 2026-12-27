@@ -1,29 +1,3 @@
-.fab {
-  position: fixed;
-  right: max(var(--screen-gutter), calc(50vw - 280px + var(--screen-gutter)));
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-16));
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--brand);
-  color: var(--text-on-brand);
-  box-shadow: var(--shadow-fab);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.fab:active {
-  transform: scale(0.94);
-}
-
-.fab[hidden] {
-  display: none;
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -31,126 +5,203 @@
   min-height: 0;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 56px;
-  padding: 0 var(--space-12) 0 var(--space-8);
+/* Same measures as TopBar */
+.bar {
   flex: none;
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  min-height: var(--topbar-height);
+  padding: 0 var(--space-8);
+  color: var(--text-secondary);
+  --icon-stroke: 1.5;
 }
 
 .title {
-  flex: 1;
-  margin: 0 0 0 var(--space-16);
-  font: var(--fw-medium) var(--fs-title-3) / var(--lh-title-3) var(--font-sans);
-}
-
-/* Step 2 summary: "Gasto  −$ 25.000", tap to go back to the amount. */
-.summary {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-8);
-  padding: var(--space-8) 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  text-align: left;
-  font: var(--fw-medium) var(--fs-body) / var(--lh-body) var(--font-sans);
-}
-
-.summary strong {
-  font: var(--fw-semibold) var(--fs-title-3) / var(--lh-title-3) var(--font-sans);
+  margin: 0;
+  font: var(--fw-medium) 18px/24px var(--font-sans);
   color: var(--text-primary);
-  white-space: nowrap;
+  text-align: center;
 }
 
+.label {
+  font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  color: var(--text-secondary);
+}
+
+/* ---- Step 1 ---- */
 .stepOne {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
-  padding: var(--space-4) var(--screen-gutter) 0;
+  overflow-y: auto;
+  padding: var(--space-8) var(--screen-gutter) 0;
 }
 
 .stepOne > * {
   flex-shrink: 0;
 }
 
-/* The amount floats in the free space between the options and the keypad. */
-.stepOne .amountBlock {
-  margin: auto 0;
-  text-align: center;
+.amountBlock {
+  margin-top: var(--space-24);
 }
 
-.stepOne .amount {
-  font-size: 44px;
-  line-height: 52px;
+/* Amount with a purple underline: it always takes the digits on this step. */
+.amount {
+  display: block;
+  margin-top: var(--space-8);
+  padding-bottom: var(--space-12);
+  border-bottom: var(--border-card) solid var(--brand);
+  font: var(--fw-semibold) var(--fs-display) / var(--lh-display) var(--font-sans);
+  letter-spacing: var(--ls-tight);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The underline and caret already show it takes the keys. */
+.amount:focus-visible,
+.scroll:focus-visible {
+  outline: 0;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: var(--space-4);
+  vertical-align: -0.1em;
+  background: var(--brand);
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}
+
+.keyboardHint {
+  display: none;
+  margin: var(--space-12) 0 0;
+  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+  color: var(--text-secondary);
 }
 
 .keypadArea {
   flex: none;
-  padding: var(--space-16) var(--screen-gutter) calc(var(--space-16) + env(safe-area-inset-bottom));
+  padding: var(--space-8) var(--space-16) 0;
 }
 
+/* Desktop with a mouse: the real keyboard replaces the keypad. Large touch
+   screens keep it. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .keypadArea {
+    display: none;
+  }
+
+  .keyboardHint {
+    display: block;
+  }
+}
+
+/* Rows that scroll sideways on phones wrap in the desktop dialog. */
+@media (min-width: 900px) {
+  .options > [role="radiogroup"],
+  .cards [role="radiogroup"] {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cards [role="radio"] {
+    width: calc((100% - 2 * var(--space-12)) / 3);
+  }
+}
+
+/* ---- Step 2 ---- */
 .scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-8) var(--screen-gutter) var(--space-16);
+  padding: var(--space-8) var(--screen-gutter) var(--space-24);
   display: flex;
   flex-direction: column;
-  gap: var(--space-20);
+  gap: var(--space-32);
 }
 
 .scroll > * {
   flex-shrink: 0;
 }
 
-.amountBlock {
-  padding: var(--space-8) 0 var(--space-4);
+/* "Gasto / -$ 25.000", tap to go back to the amount. */
+.summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 0 var(--space-40) 0 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  text-align: left;
 }
 
-.amountLabel {
-  font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-sans);
-  color: var(--text-secondary);
-}
-
-.amount {
-  font: var(--fw-bold) var(--fs-display) / var(--lh-display) var(--font-sans);
+.summary strong {
+  font: var(--fw-semibold) var(--fs-title-1) / var(--lh-title-1) var(--font-sans);
   letter-spacing: var(--ls-tight);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
-.amountZero {
-  color: var(--text-tertiary);
-}
-
-.hint {
-  margin-top: var(--space-4);
-  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
+.summary svg {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
   color: var(--text-secondary);
 }
 
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.date {
+  margin-top: var(--space-8);
+  font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-sans);
+}
+
+/* What the movement changes: person's balance, account difference */
+.hint,
+.warning {
+  margin-top: calc(-1 * var(--space-12));
+  padding: var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--fill-neutral);
+  color: var(--text-primary);
+  font: var(--fw-regular) var(--fs-body-sm) / 21px var(--font-sans);
+}
+
+/* inline-block keeps "le debes $ 42.000" in one piece */
 .hint strong {
-  color: var(--text-brand);
+  display: inline-block;
   font-weight: var(--fw-semibold);
 }
 
 .warning {
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-md);
   background: var(--status-warn-tint);
-  color: var(--text-primary);
-  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
 }
 
 .warning strong {
+  display: inline-block;
   color: var(--status-warn);
   font-weight: var(--fw-semibold);
 }
@@ -159,19 +210,19 @@
   margin: var(--space-4) 0 0;
 }
 
-.empty {
+.help {
   margin: 0;
   color: var(--text-secondary);
-  font-size: var(--fs-body-sm);
+  font: var(--fw-regular) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
 }
 
+/* ---- Both steps ---- */
 .footer {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  padding: var(--space-12) var(--screen-gutter) calc(var(--space-12) + env(safe-area-inset-bottom));
-  border-top: var(--border-card) solid var(--divider);
+  padding: var(--space-12) var(--screen-gutter) calc(var(--space-24) + env(safe-area-inset-bottom));
   background: var(--surface-sheet);
 }
 
@@ -179,13 +230,4 @@
   margin: 0;
   color: var(--status-bad);
   font: var(--fw-medium) var(--fs-body-sm) / var(--lh-body-sm) var(--font-sans);
-}
-
-.footerRow {
-  display: flex;
-  gap: var(--space-8);
-}
-
-.footerRow > :last-child {
-  flex: 1;
 }

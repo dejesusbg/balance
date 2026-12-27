@@ -83,6 +83,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       <dialog
         ref={dialogRef}
         className={styles.confirm}
+        aria-labelledby="confirm-message"
         onCancel={(e) => {
           e.preventDefault();
           answer(false);
@@ -90,14 +91,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       >
         {pending && (
           <>
-            <p className={styles.message}>{pending.message}</p>
+            <p id="confirm-message" className={styles.message}>{pending.message}</p>
             <div className={styles.actions}>
-              <Button variant="secondary" size="md" onClick={() => answer(false)}>
+              <Button variant="secondary" onClick={() => answer(false)}>
                 {t.common.cancel}
               </Button>
               <Button
                 variant={pending.opts.danger ? "danger" : "primary"}
-                size="md"
                 onClick={() => answer(true)}
                 autoFocus
               >
