@@ -40,8 +40,27 @@
 }
 
 @media (min-width: 1100px) {
+  /* Shortcuts and the tip on the left, the accounts on the right from the
+     top. The 1fr row takes the list's extra height, so the tip stays put. */
+  .layout {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .active {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding-top: 0;
+  }
+
   .tip {
-    padding-top: var(--space-40);
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: var(--space-32);
+  }
+
+  .archived {
+    grid-column: 2;
+    grid-row: 3;
   }
 }
 

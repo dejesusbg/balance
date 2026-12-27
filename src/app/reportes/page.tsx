@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowUp, HeartPulse } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAppData } from "@/components/AppData";
 import { MonthlyChart } from "@/components/charts/MonthlyChart";
 import { BreakdownBars } from "@/components/charts/BreakdownBars";
 import { TopBar } from "@/components/TopBar";
 import { ChipGroup, Field, inputClass } from "@/components/ui";
-import { BigAmount, PromoTile } from "@/components/ui/blocks";
+import { BigAmount } from "@/components/ui/blocks";
 import { Segmented } from "@/components/ui/Segmented";
 import {
   buildReport,
@@ -57,77 +57,81 @@ export default function ReportsPage() {
       </div>
       <h1 className={`page-title ${styles.title}`}>{t.reports.title}</h1>
 
-      <div className={`cols ${styles.top}`}>
-        <div className={styles.bandWrap}>
-          <section className={styles.band} aria-label={t.reports.net}>
-            <BigAmount
-              size="md"
-              label={`${t.reports.net} · ${t.reports.presets[preset]}`}
-              tone={net > 0 ? "in" : undefined}
-            >
-              {net > 0 ? (
-                <span className={styles.up}>
-                  <ArrowUp size={32} aria-hidden />
-                  <span className="visually-hidden">+</span>
-                  {data.fmt(net)}
-                </span>
-              ) : (
-                data.fmt(net)
-              )}
-            </BigAmount>
-            <dl className={styles.flows}>
-              <div>
-                <dt>{t.reports.in}</dt>
-                <dd className="money">{data.fmt(report.income.total)}</dd>
-              </div>
-              <div>
-                <dt>{t.reports.out}</dt>
-                <dd className="money">{data.fmt(report.expense.total)}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-
-        <div className={styles.controls}>
-          <ChipGroup
-            label={t.reports.period}
-            options={PRESETS.map((p) => ({ value: p, label: t.reports.presets[p] }))}
-            value={preset}
-            onChange={setPreset}
-          />
-          {preset === "custom" && (
-            <div className={styles.dates}>
-              <Field label={t.reports.from} htmlFor="r-from">
-                <input
-                  id="r-from"
-                  type="date"
-                  className={inputClass}
-                  value={toDateInput(custom.from)}
-                  max={toDateInput(custom.to)}
-                  onChange={(e) => e.target.value && setCustom({ ...custom, from: fromDateInput(e.target.value) })}
-                />
-              </Field>
-              <Field label={t.reports.to} htmlFor="r-to">
-                <input
-                  id="r-to"
-                  type="date"
-                  className={inputClass}
-                  value={toDateInput(custom.to)}
-                  min={toDateInput(custom.from)}
-                  onChange={(e) => e.target.value && setCustom({ ...custom, to: fromDateInput(e.target.value, true) })}
-                />
-              </Field>
+      <div className={`cols ${styles.layout}`}>
+        <section className={styles.band} aria-label={t.reports.net}>
+          <BigAmount
+            size="md"
+            label={t.reports.net}
+            tone={net > 0 ? "in" : undefined}
+          >
+            {net > 0 ? (
+              <span className={styles.up}>
+                <ArrowUp size={32} aria-hidden />
+                <span className="visually-hidden">+</span>
+                {data.fmt(net)}
+              </span>
+            ) : (
+              data.fmt(net)
+            )}
+          </BigAmount>
+          <dl className={styles.flows}>
+            <div>
+              <dt>{t.reports.in}</dt>
+              <dd className="money">{data.fmt(report.income.total)}</dd>
             </div>
-          )}
-          <PromoTile href="/salud" icon={HeartPulse} title={t.health.link} text={t.health.linkHint} />
-        </div>
-      </div>
+            <div>
+              <dt>{t.reports.out}</dt>
+              <dd className="money">{data.fmt(report.expense.total)}</dd>
+            </div>
+          </dl>
+        </section>
 
-      <div className="cols">
-        <div>
+        <div className={styles.side}>
+          <div className={styles.controls}>
+            <ChipGroup
+              label={t.reports.period}
+              options={PRESETS.map((p) => ({ value: p, label: t.reports.presets[p] }))}
+              value={preset}
+              onChange={setPreset}
+            />
+            {preset === "custom" && (
+              <div className={styles.dates}>
+                <Field label={t.reports.from} htmlFor="r-from">
+                  <input
+                    id="r-from"
+                    type="date"
+                    className={inputClass}
+                    value={toDateInput(custom.from)}
+                    max={toDateInput(custom.to)}
+                    onChange={(e) => e.target.value && setCustom({ ...custom, from: fromDateInput(e.target.value) })}
+                  />
+                </Field>
+                <Field label={t.reports.to} htmlFor="r-to">
+                  <input
+                    id="r-to"
+                    type="date"
+                    className={inputClass}
+                    value={toDateInput(custom.to)}
+                    min={toDateInput(custom.from)}
+                    onChange={(e) => e.target.value && setCustom({ ...custom, to: fromDateInput(e.target.value, true) })}
+                  />
+                </Field>
+              </div>
+            )}
+          </div>
+
           <div className={`${styles.tabs} ${styles.narrow}`}>
             <Segmented label={t.reports.title} size="sm" options={tabOptions(TABS)} value={tab} onChange={setTab} />
           </div>
+
+          <section className={`${styles.monthly} ${tab === "monthly" ? "" : styles.wide}`}>
+            <h2 className="section-title">{t.reports.monthly}</h2>
+            <p>{t.reports.monthlyHint}</p>
+            <MonthlyChart data={monthly} now={now} fmt={(n) => data.fmt(n)} />
+          </section>
+        </div>
+
+        <div>
           <div className={`${styles.tabs} ${styles.wide}`}>
             <Segmented
               label={t.reports.title}
@@ -192,12 +196,6 @@ export default function ReportsPage() {
             )}
           </div>
         </div>
-
-        <section className={`${styles.monthly} ${tab === "monthly" ? "" : styles.wide}`}>
-          <h2 className="section-title">{t.reports.monthly}</h2>
-          <p>{t.reports.monthlyHint}</p>
-          <MonthlyChart data={monthly} now={now} fmt={(n) => data.fmt(n)} />
-        </section>
       </div>
     </>
   );

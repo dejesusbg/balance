@@ -102,7 +102,7 @@ export default function HealthPage() {
 
   return (
     <>
-      <TopBar root fallback="/reportes" />
+      <TopBar root />
       <h1 className={`page-title ${styles.title}`}>{t.health.title}</h1>
 
       <div className="cols">

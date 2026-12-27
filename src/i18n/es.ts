@@ -11,7 +11,7 @@ export const es = {
   },
   nav: {
     home: "Inicio",
-    movements: "Movimientos",
+    movements: "Historial",
     reports: "Reportes",
     settings: "Ajustes",
     label: "Principal",
@@ -100,7 +100,7 @@ export const es = {
     iOwe: "Debo",
     accounts: "Mis cuentas",
     latest: "Últimos movimientos",
-    seeAll: "Ver todos los movimientos",
+    seeAll: "Ver todo el historial",
     empty: "Aún no hay movimientos. Toca + para registrar el primero.",
     emptyTitle: "Registra tu primer",
     emptyTitleAccent: "movimiento",
@@ -159,7 +159,7 @@ export const es = {
       `El dinero se registra en la cuenta, pero el saldo con ${name} no cambia.`,
   },
   movements: {
-    title: "Movimientos",
+    title: "Historial",
     search: "Buscar movimiento",
     filters: "Filtros",
     clear: "Limpiar",
@@ -202,7 +202,7 @@ export const es = {
       "Escribe cuánto tiene la cuenta en realidad. Registramos la diferencia como un ajuste.",
     adjusted: "Saldo ajustado",
     noChange: "El saldo ya coincide.",
-    history: "Movimientos",
+    history: "Historial",
     balance: "Saldo disponible",
     moveUp: "Subir",
     moveDown: "Bajar",
@@ -304,8 +304,6 @@ export const es = {
   },
   health: {
     title: "Salud financiera",
-    link: "Salud financiera",
-    linkHint: "¿Vas bien o mal? Revisión basada en tus datos",
     level: { good: "Bien", warn: "Atención", bad: "Alerta" },
     notEnough:
       "Aún no hay un mes completo de datos. Las comparaciones aparecen cuando termines tu primer mes.",

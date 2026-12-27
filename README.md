@@ -8,7 +8,7 @@
 <p align="center"><b>Log every peso the moment it moves.</b><br>And finally see where your money goes.</p>
 
 <p align="center">
-  <img src="design/demo.png" width="640" alt="Three screens of Balance with sample data: the money you have, spending by reason, and a check of how you’re doing.">
+  <img src="design/demo.png" width="640" alt="Three screens of Balance with sample data: the money you have, what you spent and if it was important, and a check of how you’re doing.">
 </p>
 
 

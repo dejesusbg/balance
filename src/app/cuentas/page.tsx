@@ -62,44 +62,44 @@ export default function AccountsPage() {
       <TopBar root fallback="/ajustes" />
       <h1 className={`page-title ${styles.title}`}>{t.accounts.title}</h1>
 
-      <div className={styles.shortcuts}>
-        <ActionCircle icon={Plus} tone="brand" label={t.accounts.add} onClick={() => setAdding(true)} />
-        <ActionCircle
-          icon={ArrowLeftRight}
-          label={t.accounts.transfer}
-          onClick={() => openNew({ option: "transfer" })}
-        />
-        <ActionCircle
-          icon={Scale}
-          label={t.accounts.adjust}
-          onClick={() => openNew({ option: "adjustment" })}
-        />
-      </div>
+      <div className={`cols ${styles.layout}`}>
+        <div className={styles.shortcuts}>
+          <ActionCircle icon={Plus} tone="brand" label={t.accounts.add} onClick={() => setAdding(true)} />
+          <ActionCircle
+            icon={ArrowLeftRight}
+            label={t.accounts.transfer}
+            onClick={() => openNew({ option: "transfer" })}
+          />
+          <ActionCircle
+            icon={Scale}
+            label={t.accounts.adjust}
+            onClick={() => openNew({ option: "adjustment" })}
+          />
+        </div>
 
-      <div className="cols">
-        <section className={styles.group}>
+        <section className={`${styles.group} ${styles.active}`}>
           <h2 className="section-title">{`${t.accounts.active} (${active.length})`}</h2>
           <CardList label={t.accounts.active}>
             {active.map(row)}
             <CardRow icon={Plus} title={t.accounts.add} accent onClick={() => setAdding(true)} />
           </CardList>
         </section>
-        <div>
-          <div className={styles.tip}>
-            <PromoTile
-              icon={Scale}
-              title={t.accounts.adjustTitle}
-              text={t.accounts.adjustHint}
-              onClick={() => openNew({ option: "adjustment" })}
-            />
-          </div>
-          {archived.length > 0 && (
-            <section className={styles.group}>
-              <h2 className="section-title">{`${t.accounts.archived} (${archived.length})`}</h2>
-              <CardList label={t.accounts.archived}>{archived.map(row)}</CardList>
-            </section>
-          )}
+
+        <div className={styles.tip}>
+          <PromoTile
+            icon={Scale}
+            title={t.accounts.adjustTitle}
+            text={t.accounts.adjustHint}
+            onClick={() => openNew({ option: "adjustment" })}
+          />
         </div>
+
+        {archived.length > 0 && (
+          <section className={`${styles.group} ${styles.archived}`}>
+            <h2 className="section-title">{`${t.accounts.archived} (${archived.length})`}</h2>
+            <CardList label={t.accounts.archived}>{archived.map(row)}</CardList>
+          </section>
+        )}
       </div>
 
       <AccountFormSheet open={adding} onClose={() => setAdding(false)} />
