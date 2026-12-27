@@ -101,9 +101,10 @@ export default function Home() {
 
         <div className={styles.cards}>
           <HeroCard href="/salud" icon={HeartPulse} text={t.home.healthCard} lead />
-          <BackupReminder className={styles.card} />
           <HeroCard href="/reportes" icon={ChartPie} text={t.home.reportCard(monthFmt.format(now))} />
           {tithing.pending > 0 && <HeroCard href="/diezmo" icon={ScanHeart} text={t.home.tithingCard} />}
+          {/* Last: it's wider, and would cut off the second card on phones. */}
+          <BackupReminder className={styles.card} />
         </div>
       </section>
 
